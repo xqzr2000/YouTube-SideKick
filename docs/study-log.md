@@ -6,7 +6,7 @@ evidence it produced, the lesson, and where to read the code. It's written for s
 entry, open the file, rerun the notebook, try the exercise.
 
 Entries are grouped by the stage of a data-science project they belong to, not by date. Each
-ends with the session it came from (S1–S11, see the dev log). New entries are added at the end
+ends with the session it came from (S1–S13, see the dev log). New entries are added at the end
 of every session.
 
 **Contents**
@@ -25,7 +25,7 @@ of every session.
 12. [Offline evaluation of a ranker](#12-offline-evaluation-of-a-ranker)
 13. [Learning to rank (M6c)](#13-learning-to-rank-m6c)
 14. [Behaviour analysis from logs (M7)](#14-behaviour-analysis-from-logs-m7)
-15. [Coming next (M7)](#15-coming-next-m7)
+15. [Coming next (M7–M8)](#15-coming-next-m7m8)
 16. [Skills checklist](#16-skills-checklist)
 
 ---
@@ -641,9 +641,32 @@ of every session.
   purpose. The choice of h is pre-registered (§14.7): AUC by h on labels made after each 👎,
   and h is switched on only if it beats no decay clearly. (S12)
 
+### 14.11 Reading a reliability result: find where the disagreement is
+- **What:** one κ hides *where* the answers moved. Read the old × new table row by row (how
+  often each old answer came back), and collapse it into yes/no questions (bad vs not bad,
+  good vs not good) with their own agreement and κ. Different decisions rest on different
+  boundaries, so they can be reliable or not separately.
+- **In SideKick:** 50 first-week labels relabeled blind after 39 days: agreement 68 %
+  [50, 85], κ 0.46 [0.23, 0.62], weighted κ 0.55, mean shift +0.12 [−0.19, +0.47] → **no drift
+  shown**. By row: good 84 % and bad 85 % came back, **meh only 17 %** (10 of 12 became good).
+  Collapsed: bad vs not bad 90 % (κ 0.75), good vs not good 70 % (κ 0.40). The filters and the
+  bad share rest on the reliable boundary; NDCG's meh gain is the noisy part.
+- **Lesson:** "the labels are noisy" is too coarse to act on. "The meh category is noisy and
+  the bad line isn't" says which metrics to trust (bad@10 first) and what to fix (define meh,
+  or check that decisions hold with meh scored as good and as bad).
+- **Where:** `reports/E5-drift.md`, `just e5`. (S13)
+
+### 14.12 A lean that isn't significant is still worth naming, not acting on
+- **What:** 12 of 16 changes went up. A naive sign test on 16 changes gives p ≈ 0.08, and
+  the cluster bootstrap over 7 current videos puts the mean shift's interval across 0. The
+  pre-registered reading says: no drift.
+- **Lesson:** report the lean, give the two explanations it allows (meh meant something
+  stricter at first, or taste moved toward broader explainers), and say what would tell them
+  apart (the reasons on the 16 changed items). Don't switch anything on because of it. (S13)
+
 ---
 
-## 15. Coming next (M7)
+## 15. Coming next (M7–M8)
 
 Planned techniques, to be written up here as they're used:
 
@@ -651,9 +674,14 @@ Planned techniques, to be written up here as they're used:
   NDCG and the bad share with the offline estimate; watch 👎 notes for "too repetitive".
 - **Retrying learned rankers** once about 30 current videos are labeled.
 - **Position bias** in clicks, and why clicks stay an online check (M6).
-- **Taste drift, part 2:** the relabel result (§14.9), then the half-life rule (§14.10) once
-  there are ≥ 40 👎 over ≥ 28 days (E5, M7).
+- **Taste drift, part 2:** the half-life rule (§14.10) once there are ≥ 40 👎 over ≥ 28
+  days (E5, M7). Part 1, the relabel, is in §14.11.
 - **Model card:** what the ranker is for, its data, metrics and limits (M7).
+- **Telemetry and data validation (M8a):** an event for each list the panel actually shows,
+  retry-safe IDs, clicks joined to the list and rank they came from; a SQL validation report
+  on JSON event payloads, written by the owner.
+- **Experiment design (M8b):** randomizing each panel compute between two policies, a
+  pre-registered brief, a simulator to check the analysis, and the readout.
 
 ---
 
@@ -675,5 +703,6 @@ Planned techniques, to be written up here as they're used:
 | Learning to rank, grouped CV, nested tuning | 13 | done (M6c) |
 | PU data, position bias | 15 | M7 |
 | Persistence analysis from logs (cluster bootstrap, confounders) | 14 | done (E6) |
-| Label reliability (test–retest, Cohen's κ) and time decay | 14.8–14.10 | started (E5) |
-| Drift analysis, model cards | 15 | M7 |
+| Label reliability (test–retest, Cohen's κ) and time decay | 14.8–14.12 | reliability done (E5 part 1); decay waits for data |
+| Drift analysis, model cards | 14.11, 15 | drift: part 1 done; model card M7 |
+| Telemetry design, SQL on event data, experiment design | 15 | M8 |

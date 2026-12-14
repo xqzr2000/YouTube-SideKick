@@ -11,5 +11,5 @@ sample.
 | E2 | [Can the interest gate tell on-interest videos from the rest?](E2-interest-gate.md) | part 1 done (M3); part 2 (borderline "partly" seeds) still open |
 | E3 | [How much can one compute fetch and still finish in 90 s?](E3-timing.md) | done (M4, WSL2; rechecked 2026-11-12); ChromeOS paused |
 | E4 | [Does SideKick's ranking beat YouTube's own up-next?](E4-ranker.md) | done: part 1 (M4, v0 vs YouTube), part 2 (M6: learned rankers don't beat v0; performer cap and MMR dropped) |
-| E5 | Taste drift: are my labels stable over time, and should old 👎 fade? | in progress (M7): scoped down (13 👎 over 9 days); relabel queue + `just e5`, half-life switch off, rule fixed in advance (≥ 40 👎 over ≥ 28 days) |
+| E5 | [Taste drift: are my labels stable over time, and should old 👎 fade?](E5-drift.md) | part 1 done (M7): relabel of 50 first-week labels after 39 days, κ 0.46, no drift shown, "meh" is the noisy label; part 2 (half-life) waits for ≥ 40 👎 over ≥ 28 days |
 | E6 | [Why does YouTube keep recommending what I don't want?](E6-persistence.md) | done (M7): breadth, not stickiness; fresh popular videos from a few channels across contexts |

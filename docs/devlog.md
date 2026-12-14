@@ -63,6 +63,7 @@ evidence from real pages comes from the owner's runs.
 | #50 | M7 | Course cap judged on lecture pools only, by a rule fixed in advance (decides at ≥ 8 lecture pools); `just eval --caps` section |
 | #51 | M7 | Pre-registered rule met: no course cap; the pick step is plain v0 score order |
 | #52 | M7 | E5 (scoped down): relabel queue in the labeling app (schema v6 `relabels`), Stage C half-life switch (off), pre-registered rule; `just e5` |
+| #53 | M7 | E5 part 1 report (relabel: no drift shown, meh is the noisy label); README status and roadmap with M8; how the project is built (AI-assisted); study log §14.11–14.12 |
 
 ---
 
@@ -860,3 +861,42 @@ evidence from real pages comes from the owner's runs.
   a test database (old answer hidden, a tap saves to `relabels`, 50 → 49 left, Undo removes
   it, `labels` unchanged).
 
+## Session 13 — 2026-12-04 and 2026-12-14: an M8 milestone, then the E5 relabel
+
+- **2026-12-04, planning (no code): the project gets a new goal and an M8.** SideKick is now
+  also the owner's data-science portfolio project, so each piece of work is judged by whether
+  it produces evidence of a data scientist's skills that someone else can check. That adds a
+  milestone, **M8**:
+  - **M8a, telemetry:** an event for each list the panel actually shows (today `impressions`
+    are logged when a list is *computed*, which isn't the same thing), clicks and 👎 tied to
+    the list and rank they came from, retry-safe IDs, schema v7. The owner writes the SQL
+    validation report on those events himself.
+  - **M8b, an experiment design:** does a light diversity rule make the lists better in use?
+    M6 dropped caps and MMR because item-level NDCG got worse, but item labels can't see
+    whether a whole list is too repetitive (§13.8 of the study log). With one user, the
+    design randomizes each panel compute between two policies, with a brief fixed in advance,
+    a simulator to check the analysis, and a readout.
+  - **M7's wrap-up grows:** `just demo` (the whole method from a fresh clone on the synthetic
+    sample, no profile, labels or YouTube access), a deterministic tie-break so replays match
+    the shown order, the model card and README results.
+  - **Authorship is stated in the README:** the owner defines the problem, makes the
+    decisions, labels the data, runs the real-data experiments and reviews every PR; Claude
+    writes most of the code. The owner will write the SQL report and a walkthrough notebook
+    that re-implements the core metrics.
+- **2026-12-14: E5 part 1, the relabel.** The owner answered the 50-item `relabel` queue,
+  blind, 38–40 days after the first answers (7 current videos).
+  - `just e5`: agreement 68 % [50, 85], Cohen's κ 0.46 [0.23, 0.62], weighted κ 0.55
+    [0.32, 0.71], mean shift new − old +0.12 [−0.19, +0.47].
+  - **Old × new:** good came back 21 of 25 times, bad 11 of 13, **meh only 2 of 12** (10
+    became good). 12 answers moved up, 4 down.
+  - **Reading (fixed in #52):** the shift's interval includes 0, so **no drift is shown**.
+    The disagreement sits in meh. Bad vs not bad agrees 90 % (κ 0.75); good vs not good 70 %
+    (κ 0.40).
+  - **What it changes:** nothing in the code. All labels are kept; bad@10 is read next to
+    NDCG as the most reliable metric; small NDCG gaps between rankers are within relabel
+    noise. A sensitivity check (meh scored as good and as bad) and a written definition of
+    meh are noted as options, not built.
+  - **👎:** still 13 over 9 days, none since 2026-11-25, so the half-life rule (≥ 40 over ≥ 28
+    days) isn't met and the switch stays off.
+- **PR #53:** `reports/E5-drift.md` part 1, reports index, README status and roadmap (M7
+  progress, M8, how it's built), study log §14.11–14.12 and §15, this entry.
