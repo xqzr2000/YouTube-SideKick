@@ -64,6 +64,7 @@ evidence from real pages comes from the owner's runs.
 | #51 | M7 | Pre-registered rule met: no course cap; the pick step is plain v0 score order |
 | #52 | M7 | E5 (scoped down): relabel queue in the labeling app (schema v6 `relabels`), Stage C half-life switch (off), pre-registered rule; `just e5` |
 | #53 | M7 | E5 part 1 report (relabel: no drift shown, meh is the noisy label); README status and roadmap with M8; how the project is built (AI-assisted); study log §14.11–14.12 |
+| #54 | M8a | Rendered slates and attributed feedback: panel events (`slate_rendered`, click, 👎) with exposure ids, rank and idempotency keys; `POST /events`; schema v7 `events`; offline queue in the extension; `just telemetry-sample`; event contract |
 
 ---
 
@@ -900,3 +901,44 @@ evidence from real pages comes from the owner's runs.
     days) isn't met and the switch stays off.
 - **PR #53:** `reports/E5-drift.md` part 1, reports index, README status and roadmap (M7
   progress, M8, how it's built), study log §14.11–14.12 and §15, this entry.
+
+## Session 13, continued — M8a: what the panel actually showed
+
+- **The gap:** `impressions` were written by the backend when a compute ended. That records
+  what was *computed*, not what was *shown*: a compute can finish after the panel has moved
+  on, and a reopened panel can show the same compute again. Clicks and 👎 named only the
+  compute, not the list or the position they came from. A click rate needs both.
+- **PR #54:**
+  - **Events from the panel.** Each time the panel puts a list on screen it sends a
+    `slate_rendered` event with a new `exposure_id`, the compute, the ranking policy, the
+    trigger and the video ids in the order shown. Clicks and 👎 are events too and carry the
+    `exposure_id` and the card's rank as shown.
+  - **Retry-safe.** Every event has an id made by the panel; the backend stores an id once
+    (`duplicate: true` on a retry) and refuses the same id with a different body (409).
+    Clicks and rendered slates that can't be sent wait in extension storage (newest 200) and
+    go out when the panel next opens. A 👎 isn't queued: the panel says it couldn't save, and
+    saving the same note again reuses the id.
+  - **Click before recompute.** A card click starts a compute for the clicked video; the
+    click event is now sent (or queued) first, from the slate it was on.
+  - **All or nothing for a 👎:** the event, its feedback row and the profile line are written
+    in one transaction; a failed profile write leaves nothing behind.
+  - **Schema v7:** `events(event_id, event_type, event_version, received_at, payload)` with
+    the payload as validated JSON and an index on its `exposure_id`; `feedback.event_id`.
+    `POST /feedback` stays for older extension builds; its rows have no event.
+  - **Policy version:** each compute reports the pick step that ordered it
+    (`v0;caps=lecture:none,other:none;mmr=off`), and the panel copies it into the event, so
+    later analysis (and M8b) knows which policy produced each list.
+  - **`just telemetry-sample`:** a deterministic synthetic database of three weeks of panel
+    use, with planted problems (computes never rendered, slates rendered twice, clicks with
+    no slate event, a rank pointing at another video, old feedback without an event, a click
+    on an unknown compute) and a planted position bias. It prints what it planted.
+  - **Docs:** [event contract](events.md); a brief for the owner's SQL report in
+    `reports/sql/README.md`; `impressions` now called **computed slates** in the docs.
+- **Checked:** 306 Python tests (20 new: duplicates, conflicts, bad events, a compute never
+  rendered, a database from before v7, a click joined to its slate and rank, rollback,
+  the sample) and 25 extension tests (9 new). The built extension was driven in headless
+  Chrome against the real API with a fake compute: opening and refreshing gave two
+  `slate_rendered` events with two exposures; a 👎 on card 2 and a click on card 3 both
+  pointed at the latest slate, at the right video for their rank.
+- **Next:** the owner pulls, runs `just dev`, rebuilds the extension, and uses the panel day
+  to day; the owner writes the SQL report on both databases.

@@ -63,7 +63,7 @@ def test_v5_database_gets_relabels_table(tmp_path):
     conn.commit()
     conn.close()
     with Store(path) as s:
-        assert s.schema_version == dbmod.SCHEMA_VERSION == 6
+        assert s.schema_version == dbmod.SCHEMA_VERSION == 7
         assert s.counts()["relabels"] == 0
 
 

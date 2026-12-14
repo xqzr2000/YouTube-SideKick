@@ -2,8 +2,20 @@
 // Click a card → the video plays in the same tab, the click is logged, and the panel
 // recomputes for that video. 👎 → a note is required; it goes to profile.md and applies from
 // the next compute (this list doesn't change).
+//
+// M8a: each time a list is put on screen the panel sends a slate_rendered event with a new
+// exposure_id, and clicks and 👎 carry that exposure_id and the card's rank (see lib/events).
 import './style.css';
 import { Api, BackendError, type Card, type Job, type Trigger, waitForJob } from '@/lib/api';
+import {
+  type DownvoteEvent,
+  EventSender,
+  type Exposure,
+  type PanelEvent,
+  clickEvent,
+  downvoteEvent,
+  renderSlate,
+} from '@/lib/events';
 import { DEFAULT_BACKEND, formatDuration } from '@/lib/format';
 import { type TabItem, videoIdFromUrl } from '@/lib/upnext';
 
@@ -27,6 +39,17 @@ async function backend(): Promise<Api> {
   const { backendUrl } = await browser.storage.local.get('backendUrl');
   return new Api((backendUrl as string | undefined) || DEFAULT_BACKEND);
 }
+
+// Events that couldn't be sent wait in extension storage and go out when the panel next opens.
+const events = new EventSender(async (e) => (await backend()).event(e), {
+  async load() {
+    const { pendingEvents } = await browser.storage.local.get('pendingEvents');
+    return (pendingEvents as PanelEvent[] | undefined) ?? [];
+  },
+  async save(list) {
+    await browser.storage.local.set({ pendingEvents: list });
+  },
+});
 
 async function askTab(id: number): Promise<{ videoId: string | null; upnext: TabItem[] } | null> {
   try {
@@ -118,11 +141,14 @@ function renderJob(j: Job): void {
   }
 }
 
+/** Put a finished job's cards on screen: one presentation, one exposure, one event. */
 function renderCards(j: Job): void {
-  cardsEl.replaceChildren(...j.cards.map((c) => cardNode(c, j)));
+  const { exposure, event } = renderSlate(j);
+  cardsEl.replaceChildren(...j.cards.map((c) => cardNode(c, exposure)));
+  void events.send(event);
 }
 
-function cardNode(c: Card, j: Job): HTMLLIElement {
+function cardNode(c: Card, x: Exposure): HTMLLIElement {
   const li = node('li', 'card');
   const open = node('button', 'open');
   open.type = 'button';
@@ -137,12 +163,12 @@ function cardNode(c: Card, j: Job): HTMLLIElement {
     node('span', 'sub', [c.channel, formatDuration(c.duration_s)].filter(Boolean).join(' · ')),
   );
   open.append(img, meta);
-  open.addEventListener('click', () => void openCard(c, j));
+  open.addEventListener('click', () => void openCard(c, x));
 
   const down = node('button', 'down', '👎');
   down.type = 'button';
   down.title = "Don't show me videos like this (a note is required)";
-  const form = noteForm(c, j, li);
+  const form = noteForm(c, x, li);
   down.addEventListener('click', () => {
     form.hidden = !form.hidden;
     li.classList.toggle('noting', !form.hidden);
@@ -152,7 +178,7 @@ function cardNode(c: Card, j: Job): HTMLLIElement {
   return li;
 }
 
-function noteForm(c: Card, j: Job, li: HTMLLIElement): HTMLFormElement {
+function noteForm(c: Card, x: Exposure, li: HTMLLIElement): HTMLFormElement {
   const form = node('form', 'note');
   form.hidden = true;
   const ta = node('textarea');
@@ -165,6 +191,7 @@ function noteForm(c: Card, j: Job, li: HTMLLIElement): HTMLFormElement {
   cancel.type = 'button';
   const msg = node('span', 'msg');
   form.append(ta, save, cancel, msg);
+  let attempt: DownvoteEvent | null = null;
   ta.addEventListener('input', () => (save.disabled = !ta.value.trim()));
   cancel.addEventListener('click', () => {
     form.hidden = true;
@@ -177,23 +204,29 @@ function noteForm(c: Card, j: Job, li: HTMLLIElement): HTMLFormElement {
     const note = ta.value.trim();
     if (!note) return;
     save.disabled = true;
-    try {
-      await (await backend()).feedback('downvote', c.video_id, j.compute_id, note);
+    // Saving the same note again reuses the event id, so a retry can't add a second 👎.
+    if (attempt?.note !== note) attempt = downvoteEvent(x, c, note);
+    const r = await events.send(attempt, { queue: false });
+    if (r === 'sent') {
       li.classList.remove('noting');
       li.classList.add('downvoted');
       form.replaceChildren(node('span', 'msg', 'Saved to your profile. Applies from the next refresh.'));
-    } catch (err) {
-      msg.textContent = err instanceof Error ? err.message : String(err);
-      save.disabled = false;
+      return;
     }
+    msg.textContent =
+      r === 'rejected'
+        ? 'The backend refused this 👎 (see the browser console).'
+        : "Couldn't reach the backend. Is `just dev` running? Try Save again.";
+    save.disabled = false;
   });
   return form;
 }
 
-async function openCard(c: Card, j: Job): Promise<void> {
+async function openCard(c: Card, x: Exposure): Promise<void> {
   const my = ++run;
-  const api = await backend();
-  api.feedback('click', c.video_id, j.compute_id).catch(() => {});
+  // Record the click against this slate before the recompute replaces it. If the backend is
+  // down, the event is kept and sent later; either way this takes at most about a second.
+  await events.send(clickEvent(x, c));
   if (tabId == null) tabId = (await browser.tabs.query({ active: true, currentWindow: true }))[0]?.id;
   if (tabId == null) return;
   await browser.tabs.update(tabId, { url: `https://www.youtube.com/watch?v=${c.video_id}` });
@@ -226,7 +259,9 @@ async function compute(trigger: Trigger, given?: PageInfo): Promise<void> {
 el<HTMLButtonElement>('refresh').addEventListener('click', () => void compute('refresh'));
 el<HTMLButtonElement>('settings').addEventListener('click', () => browser.runtime.openOptionsPage());
 browser.runtime.onMessage.addListener((msg) => {
-  if ((msg as { type?: string })?.type === 'sidekick:open') void compute('open');
+  if ((msg as { type?: string })?.type === 'sidekick:open') void events.flush();
+void compute('open');
 });
 
+void events.flush();
 void compute('open');

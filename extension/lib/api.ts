@@ -1,4 +1,5 @@
 // Client for the SideKick backend (FastAPI in WSL2 or Crostini).
+import type { PanelEvent } from './events';
 import type { TabItem } from './upnext';
 import { normalizeBackendUrl } from './format';
 
@@ -37,13 +38,22 @@ export interface Job {
   compute_id?: string | null;
   current_title?: string;
   mode?: string | null;
+  policy_version?: string;
   cards: Card[];
   error?: string | null;
 }
 
 export type Trigger = 'open' | 'refresh' | 'click';
 
-export class BackendError extends Error {}
+/** `status` is the HTTP status, or undefined when the backend couldn't be reached at all. */
+export class BackendError extends Error {
+  constructor(
+    message: string,
+    readonly status?: number,
+  ) {
+    super(message);
+  }
+}
 
 type FetchFn = typeof fetch;
 
@@ -74,7 +84,7 @@ export class Api {
       } catch {
         /* keep the status code */
       }
-      throw new BackendError(detail);
+      throw new BackendError(detail, r.status);
     }
     return (await r.json()) as T;
   }
@@ -94,6 +104,15 @@ export class Api {
     return this.call<Job>(`/computes/${jobId}`);
   }
 
+  /** M8a: one panel event (idempotent by event_id). */
+  event(e: PanelEvent) {
+    return this.call<{ ok: boolean; duplicate: boolean; profile_line: string | null }>('/events', {
+      method: 'POST',
+      body: JSON.stringify(e),
+    });
+  }
+
+  /** M5 feedback without an exposure; the panel now sends events instead. */
   feedback(type: 'click' | 'downvote', videoId: string, computeId?: string | null, note?: string) {
     return this.call<{ ok: boolean; profile_line: string | null }>('/feedback', {
       method: 'POST',
