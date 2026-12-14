@@ -1,6 +1,7 @@
 # Sample data
 
-Synthetic sample dataset so anyone can run the notebooks and CI without scraping YouTube.
+Synthetic sample dataset so anyone can run the marimo notebooks, the Colab walkthrough and
+CI without scraping YouTube.
 Nothing here comes from a real user's profile or watch history, and no real YouTube content
 is included: ids, titles, channels and counts are made up.
 

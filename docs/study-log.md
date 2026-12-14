@@ -112,7 +112,7 @@ of every session.
 - **What:** count items through each stage, and why they drop.
 - **In SideKick:** NB02 shows candidates → Stage A → Stage B per compute, with drop reasons by
   stage (a video can carry several).
-- **Where:** `notebooks/02_filters.py`. (S4)
+- **Where:** `marimo/02_filters.py`. (S4)
 
 ### 3.2 Look at the borderline cases
 - **What:** the items just over or under a threshold are where a rule is wrong.
@@ -126,7 +126,7 @@ of every session.
 ### 3.3 Look at distributions before choosing a threshold
 - **What:** plot scores first. Raw e5 cosines bunch between 0.74 and 0.89, so a fixed threshold
   on them is fragile (section 5.4).
-- **Where:** `notebooks/03_representations.py`. (S5)
+- **Where:** `marimo/03_representations.py`. (S5)
 
 ---
 
@@ -159,7 +159,7 @@ of every session.
 - **What:** what you label is decided by the metric you'll compute.
 - **In SideKick:** NDCG of a re-ranker needs **whole pools** labeled, so the M6 app finishes one
   current video's pool at a time.
-- **Where:** `src/sidekick/labeling.py`, `notebooks/05_labeling.py`, and the full study note:
+- **Where:** `src/sidekick/labeling.py`, `marimo/05_labeling.py`, and the full study note:
   [labeling-app-guide.md](labeling-app-guide.md). (S8)
 
 ---

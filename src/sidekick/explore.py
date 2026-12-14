@@ -1,4 +1,4 @@
-"""Load data for the exploration notebooks from whatever is available.
+"""Load data for the marimo notebooks in ``marimo/`` from whatever is available.
 
 ``load_candidates`` (NB01), ``load_decisions`` (NB02) and ``load_representations`` (NB03),
 see each function.

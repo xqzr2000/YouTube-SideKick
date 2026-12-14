@@ -102,7 +102,7 @@ def test_fetch_cli_logs_compute_to_db(tmp_path, monkeypatch, capsys):
 def test_nb01_runs_on_sample(tmp_path, monkeypatch):
     pytest.importorskip("marimo")
     monkeypatch.setenv(ENV_VAR, str(tmp_path))  # empty home -> synthetic sample
-    spec = importlib.util.spec_from_file_location("nb01", ROOT / "notebooks" / "01_candidates.py")
+    spec = importlib.util.spec_from_file_location("nb01", ROOT / "marimo" / "01_candidates.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     _, defs = mod.app.run()
@@ -110,7 +110,7 @@ def test_nb01_runs_on_sample(tmp_path, monkeypatch):
 
 
 def _run_nb02():
-    spec = importlib.util.spec_from_file_location("nb02", ROOT / "notebooks" / "02_filters.py")
+    spec = importlib.util.spec_from_file_location("nb02", ROOT / "marimo" / "02_filters.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     _, defs = mod.app.run()
@@ -133,9 +133,7 @@ def test_nb02_runs_on_db_with_stage_b(tmp_path, monkeypatch, capsys):
 
 
 def _run_nb03():
-    spec = importlib.util.spec_from_file_location(
-        "nb03", ROOT / "notebooks" / "03_representations.py"
-    )
+    spec = importlib.util.spec_from_file_location("nb03", ROOT / "marimo" / "03_representations.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     _, defs = mod.app.run()
@@ -150,3 +148,15 @@ def test_nb03_runs_on_sample(tmp_path, monkeypatch):
     assert reps == {("tfidf", "raw"), ("tfidf", "centered"), ("lsa", "raw"), ("lsa", "centered")}
     assert all(r.n["good"] > 0 and r.n["bad"] > 0 for r in defs["results"])
     assert len(defs["gate_rows"]) == 16  # 4 seeds x 4 representation variants
+
+
+def test_colab_walkthrough_is_valid_and_uses_the_sample_only():
+    import json
+
+    nb = json.loads((ROOT / "notebooks" / "walkthrough.ipynb").read_text())
+    assert nb["nbformat"] == 4
+    code = [c for c in nb["cells"] if c["cell_type"] == "code"]
+    setup = "".join(code[0]["source"])
+    compile(setup, "setup", "exec")
+    assert "SIDEKICK_HOME" in setup and 'load_candidates("sample")' in setup
+    assert all(not c["outputs"] for c in code)  # committed without outputs

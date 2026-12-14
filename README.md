@@ -71,6 +71,10 @@ See `docs/` for setup:
 - [ChromeOS + Chrome + Crostini](docs/setup-chromeos.md) (worked on 2026-11-06; paused since
   2026-11-12)
 
+Notebooks: [`marimo/`](marimo/) holds the working notebooks (marimo apps that run locally on
+your own data, including the labeling app), and [`notebooks/`](notebooks/) holds the Colab
+walkthrough, which runs in the browser on the synthetic sample (a draft, written by me).
+
 How it's being built, session by session: [dev log](docs/devlog.md).
 The data science used along the way, technique by technique, with the evidence and where the
 code is: [study log](docs/study-log.md).
