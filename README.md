@@ -61,8 +61,8 @@ The extension works end to end. M0–M6 are done, and M7 is in progress.
 SideKick is an independent project built with an AI coding agent (Claude). I defined the
 problem, made the product and evaluation decisions, built the labeled dataset, ran all
 real-data experiments, and reviewed every PR. The agent wrote most of the pipeline and
-extension code. I'm writing the telemetry SQL report and a walkthrough notebook myself,
-including from-scratch implementations of the core metrics. The [dev log](docs/devlog.md)
+extension code, and the project walkthrough notebook, which I reviewed and edited. I'm writing
+the telemetry SQL report myself. The [dev log](docs/devlog.md)
 records who did what, session by session.
 
 See `docs/` for setup:
@@ -71,9 +71,11 @@ See `docs/` for setup:
 - [ChromeOS + Chrome + Crostini](docs/setup-chromeos.md) (worked on 2026-11-06; paused since
   2026-11-12)
 
-Notebooks: [`marimo/`](marimo/) holds the working notebooks (marimo apps that run locally on
-your own data, including the labeling app), and [`notebooks/`](notebooks/) holds the Colab
-walkthrough, which runs in the browser on the synthetic sample (a draft, written by me).
+**Start here:** the [project walkthrough](notebooks/YouTube_SideKick_Project_Walkthrough.ipynb)
+([open in Colab](https://colab.research.google.com/github/xqzr2000/YouTube-SideKick/blob/main/notebooks/YouTube_SideKick_Project_Walkthrough.ipynb))
+explains the whole project and runs the real pipeline on invented data in the browser.
+[`marimo/`](marimo/) holds the working notebooks (marimo apps that run locally on your own
+data, including the labeling app).
 
 How it's being built, session by session: [dev log](docs/devlog.md).
 The data science used along the way, technique by technique, with the evidence and where the

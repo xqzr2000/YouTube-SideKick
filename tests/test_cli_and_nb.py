@@ -150,13 +150,14 @@ def test_nb03_runs_on_sample(tmp_path, monkeypatch):
     assert len(defs["gate_rows"]) == 16  # 4 seeds x 4 representation variants
 
 
-def test_colab_walkthrough_is_valid_and_uses_the_sample_only():
+def test_colab_walkthrough_is_valid_and_private():
     import json
 
-    nb = json.loads((ROOT / "notebooks" / "walkthrough.ipynb").read_text())
+    nb = json.loads((ROOT / "notebooks" / "YouTube_SideKick_Project_Walkthrough.ipynb").read_text())
     assert nb["nbformat"] == 4
     code = [c for c in nb["cells"] if c["cell_type"] == "code"]
+    for i, c in enumerate(code):
+        compile("".join(c["source"]), f"cell {i}", "exec")
     setup = "".join(code[0]["source"])
-    compile(setup, "setup", "exec")
-    assert "SIDEKICK_HOME" in setup and 'load_candidates("sample")' in setup
-    assert all(not c["outputs"] for c in code)  # committed without outputs
+    assert "SOURCE_COMMIT" in setup and "SIDEKICK_HOME" in setup  # pinned, empty private folder
+    assert not [o for c in code for o in c["outputs"] if o["output_type"] == "error"]

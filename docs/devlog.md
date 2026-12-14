@@ -66,6 +66,7 @@ evidence from real pages comes from the owner's runs.
 | #53 | M7 | E5 part 1 report (relabel: no drift shown, meh is the noisy label); README status and roadmap with M8; how the project is built (AI-assisted); study log §14.11–14.12 |
 | #54 | M8a | Rendered slates and attributed feedback: panel events (`slate_rendered`, click, 👎) with exposure ids, rank and idempotency keys; `POST /events`; schema v7 `events`; offline queue in the extension; `just telemetry-sample`; event contract |
 | #55 | M8 | Repo layout: marimo notebooks move to `marimo/`; `notebooks/` is now for Colab, with the walkthrough skeleton (setup cell + outline) |
+| #56 | M8 | The project walkthrough notebook (Colab): the whole project for a reader outside it, with the real pipeline run on an invented YouTube and the recorded results |
 
 ---
 
@@ -966,3 +967,30 @@ evidence from real pages comes from the owner's runs.
   setup cell compiles and uses only the sample). The setup cell was run in a fresh Python 3.12
   environment: it cloned `main`, installed SideKick and loaded the sample (8 pages, 154
   candidates).
+
+## Session 13, later — the project walkthrough
+
+- **Decision (owner):** the walkthrough is written by Claude in the "we" voice of the owner's
+  other walkthroughs, then reviewed and edited by the owner; the README and the notebook say
+  so. It presents the whole repository to a reader outside the project. The skills it shows
+  are mapped to what data scientist roles ask for, without naming an employer. Real results
+  appear as recorded tables quoted from the reports; the real models (e5, spaCy, fastText)
+  run by default; the labeling-app section uses code and a diagram.
+- **PR #56:** `notebooks/YouTube_SideKick_Project_Walkthrough.ipynb` (renamed from the
+  skeleton), 52 cells:
+  - **an offline demonstration of one full compute:** SideKick's real `recommend()` on an
+    invented YouTube of 21 videos (stand-ins for the fetcher and SponsorBlock, nothing else),
+    opened stage by stage from the database it logs;
+  - recomputations from recorded numbers with SideKick's own functions: the E3 page budget
+    (31), the E4 interval (+17 [+6, +29]), Cohen's κ and weighted κ from the E5 table (0.46,
+    0.55);
+  - NDCG@10 by hand against `rank.metrics.ndcg`; the labeling logic on the sample; panel
+    events through the real API in-process (a retry stored once, a conflicting body refused,
+    a click joined to its slate with `json_extract`); the synthetic telemetry database;
+  - three charts (E3, E4 part 1, E4 part 2), a skills map, limits and next steps, the project
+    history and an optional test run.
+- **Checked:** run top to bottom in a fresh Python 3.12 environment with nbconvert (e5 and
+  spaCy downloaded; fastText's host isn't reachable from the agent's sandbox, so language ID
+  used its fallback), outputs saved, ruff-clean; 307 tests (the notebook test now compiles
+  every cell and checks for error outputs). The owner runs it once in Colab and commits that
+  executed copy.
