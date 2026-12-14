@@ -57,6 +57,15 @@ class Config:
     snowball_from: int = 2  # best survivors whose up-next is added in rounds 2-3
     cache_ttl: timedelta | None = None  # enrichment cache age; timedelta(0) = cold (E3)
 
+    @property
+    def policy_version(self) -> str:
+        """Names the pick step that orders the top 10, e.g.
+        ``v0;caps=lecture:none,other:none;mmr=off``. The side panel copies it into each
+        rendered-slate event (M8a), so later analysis knows which policy produced a slate."""
+        caps = ",".join(f"{k}:{'none' if v is None else v}" for k, v in sorted(self.caps.items()))
+        mmr = f"on(lam={self.lam})" if self.mmr else "off"
+        return f"v0;caps={caps};mmr={mmr}"
+
 
 @dataclass
 class RoundLog:
@@ -97,6 +106,7 @@ class Result:
     pages: int = 0
     seconds: float = 0.0
     status: str = "ok"
+    policy_version: str = ""
 
     @property
     def shown(self) -> list[Ranked]:
@@ -176,7 +186,7 @@ def recommend(
     cid = store.start_compute(
         video_id, trigger=trigger, profile_hash=store.save_profile_version(profile)
     )
-    res = Result(compute_id=cid, current=None)
+    res = Result(compute_id=cid, current=None, policy_version=cfg.policy_version)
     pool = _Pool()
     budget = {"left": cfg.enrich_cap}
     space = None

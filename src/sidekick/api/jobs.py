@@ -55,6 +55,7 @@ class JobResult:
     current_title: str = ""
     mode: str | None = None
     cards: list[Card] = field(default_factory=list)
+    policy_version: str = ""
 
 
 @dataclass
@@ -97,6 +98,7 @@ class Job:
             "compute_id": r.compute_id if r else None,
             "current_title": r.current_title if r else "",
             "mode": r.mode if r else None,
+            "policy_version": r.policy_version if r else "",
             "cards": [c.__dict__ for c in r.cards] if r else [],
             "error": self.error,
         }

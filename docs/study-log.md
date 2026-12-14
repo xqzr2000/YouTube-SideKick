@@ -25,8 +25,9 @@ of every session.
 12. [Offline evaluation of a ranker](#12-offline-evaluation-of-a-ranker)
 13. [Learning to rank (M6c)](#13-learning-to-rank-m6c)
 14. [Behaviour analysis from logs (M7)](#14-behaviour-analysis-from-logs-m7)
-15. [Coming next (M7–M8)](#15-coming-next-m7m8)
-16. [Skills checklist](#16-skills-checklist)
+15. [Telemetry and data validation (M8a)](#15-telemetry-and-data-validation-m8a)
+16. [Coming next (M7–M8)](#16-coming-next-m7m8)
+17. [Skills checklist](#17-skills-checklist)
 
 ---
 
@@ -666,7 +667,55 @@ of every session.
 
 ---
 
-## 15. Coming next (M7–M8)
+## 15. Telemetry and data validation (M8a)
+
+### 15.1 Computed is not shown: define the exposure
+- **What:** before measuring a click rate you need its denominator: what was actually put in
+  front of the user. A recommender usually logs what it *returned*; that over-counts whenever
+  the result arrives after the user has left, and it can't tell two presentations of the same
+  result apart.
+- **In SideKick:** `impressions` (renamed in the docs as **computed slates**) are written by
+  the backend when a compute ends. The panel now sends a `slate_rendered` event each time it
+  puts a list on screen, with a new `exposure_id`. One compute can have zero rendered slates
+  (the panel moved on) or two (the panel reopened). Clicks and 👎 carry the `exposure_id` and
+  the rank as shown. "Rendered" still isn't "seen": cards below the fold are counted as
+  presented.
+- **Lesson:** write the definition down ([event contract](events.md)) before the data
+  arrives, including what it does *not* mean. (S13)
+
+### 15.2 Idempotency keys: retries without double counting
+- **What:** a client that retries after a timeout can't know whether the first request
+  arrived. If each event carries an id made by the client, the server can store it once and
+  answer the retry with "already have it". The same id with a different body is a bug and is
+  refused.
+- **In SideKick:** the panel makes a UUID per event; `events.event_id` is the primary key.
+  The 👎 reuses its id when the same note is saved again, so a retry can't append the profile
+  line twice. Events that can't be sent wait in extension storage and go out later, with
+  their original ids and client times.
+- **Where:** `extension/lib/events.ts` (`EventSender`), `Store.add_event`, `POST /events`;
+  tests in `tests/test_events.py` and `extension/tests/events.test.ts`. (S13)
+
+### 15.3 Versioned, semi-structured events
+- **What:** store each event as JSON with a version number, and copy out only what readers
+  filter on. New fields don't need a migration; old readers can skip versions they don't
+  know. SQL reads the JSON with `json_extract` (SQLite), `JSON_VALUE` (BigQuery, SQL Server)
+  or `->>` (Postgres).
+- **In SideKick:** schema v7 `events(event_id, event_type, event_version, received_at,
+  payload)` with `json_valid(payload)` checked by the database and an index on
+  `json_extract(payload, '$.exposure_id')`. Pydantic refuses unknown fields, so a typo in the
+  panel is an error, not a silent new column. (S13)
+
+### 15.4 Test data with known answers
+- **What:** check an analysis on data where you planted the answer before trusting it on real
+  data. For validation queries, plant the problems they should find.
+- **In SideKick:** `just telemetry-sample` writes a synthetic database with computes never
+  rendered, slates rendered twice, clicks with no slate event, a click whose rank points at
+  another video, old feedback with no event, and a click on an unknown compute, plus a
+  position bias (click chance ∝ 1 / rank). It prints how many of each it planted. (S13)
+
+---
+
+## 16. Coming next (M7–M8)
 
 Planned techniques, to be written up here as they're used:
 
@@ -677,15 +726,14 @@ Planned techniques, to be written up here as they're used:
 - **Taste drift, part 2:** the half-life rule (§14.10) once there are ≥ 40 👎 over ≥ 28
   days (E5, M7). Part 1, the relabel, is in §14.11.
 - **Model card:** what the ranker is for, its data, metrics and limits (M7).
-- **Telemetry and data validation (M8a):** an event for each list the panel actually shows,
-  retry-safe IDs, clicks joined to the list and rank they came from; a SQL validation report
-  on JSON event payloads, written by the owner.
+- **SQL validation report (M8a):** counts, data checks, clicks by rank and the usage
+  funnel on the events of §15, written by the owner.
 - **Experiment design (M8b):** randomizing each panel compute between two policies, a
   pre-registered brief, a simulator to check the analysis, and the readout.
 
 ---
 
-## 16. Skills checklist
+## 17. Skills checklist
 
 | Skill | Where you practised it | Status |
 |---|---|---|
@@ -701,8 +749,9 @@ Planned techniques, to be written up here as they're used:
 | Regression and prediction intervals for an engineering budget | 11 | done |
 | Offline ranking evaluation (P@10, NDCG, paired bootstrap, baselines) | 12 | done |
 | Learning to rank, grouped CV, nested tuning | 13 | done (M6c) |
-| PU data, position bias | 15 | M7 |
+| PU data, position bias | 16 | M7 |
 | Persistence analysis from logs (cluster bootstrap, confounders) | 14 | done (E6) |
 | Label reliability (test–retest, Cohen's κ) and time decay | 14.8–14.12 | reliability done (E5 part 1); decay waits for data |
-| Drift analysis, model cards | 14.11, 15 | drift: part 1 done; model card M7 |
-| Telemetry design, SQL on event data, experiment design | 15 | M8 |
+| Drift analysis, model cards | 14.11, 16 | drift: part 1 done; model card M7 |
+| Telemetry design (exposures, idempotency, versioned events) | 15 | done (M8a) |
+| SQL on event data, experiment design | 16 | M8 |

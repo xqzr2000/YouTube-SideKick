@@ -84,6 +84,11 @@ label-app:
 e6 *args:
     uv run python -m sidekick.e6 "$@"
 
+# M8a: a synthetic telemetry database (panel events with planted problems) for SQL practice
+[positional-arguments]
+telemetry-sample *args:
+    uv run python -m sidekick.telemetry "$@"
+
 # E5: label stability (relabel queue in the labeling app) and the 👎 half-life rule
 [positional-arguments]
 e5 *args:

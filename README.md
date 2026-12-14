@@ -100,6 +100,8 @@ rankers and diversity variants on held-out current videos, `just eval --caps` a 
 diversity-cap sizes (M6c), `just eval --queries` the label quality of past searches.
 `just e6` asks why YouTube keeps showing unwanted videos: how sticky they are, how widely
 they spread across current videos, which channels, and what happens after a 👎 (M7).
+`just telemetry-sample` writes a synthetic database of panel events, with planted problems
+to find, for checking SQL before running it on your own database ([event contract](docs/events.md)).
 `just e5` compares the relabel queue's answers with the first ones (agreement, Cohen's κ,
 drift vs noise) and checks the rule for fading old 👎 ([E5 report](reports/E5-drift.md)).
 `just label-app-lan` serves it, password-protected, to other devices on your network (setup:
@@ -110,8 +112,13 @@ drift vs noise) and checks the rule for fading old 👎 ([E5 report](reports/E5-
   `upnext` is the signed-in list from the open tab. It returns a job to poll.
 - `GET /computes/{job_id}` reports progress steps, then the 10 cards. `GET /computes/latest`
   returns the running or newest job.
-- `POST /feedback` records a `click` or a `downvote`. A downvote needs a note, which is
-  appended to `profile.md`.
+- `POST /events` (M8a) records what the panel did: each list it put on screen
+  (`slate_rendered`, with its own `exposure_id`), and each click or 👎 with the `exposure_id`
+  and rank it came from. A 👎 needs a note, which is appended to `profile.md`. Every event has
+  a client-generated id, so a retried request is stored once. See the
+  [event contract](docs/events.md).
+- `POST /feedback` records a `click` or a `downvote` without an exposure (the M5 call, kept
+  for older extension builds).
 
 Computes run one at a time. A request for another video waits in a queue, and a newer request
 replaces the waiting one.
@@ -120,7 +127,9 @@ replaces the waiting one.
 Selection** (or the toolbar icon) opens a side panel. The panel reads the video and its
 signed-in up-next list from the tab, shows progress while the backend computes, then shows 10
 cards. A click plays the video in the same tab and recomputes; 👎 asks for a note that goes
-into your profile. To build and load it, see section 7 of
+into your profile. Each list shown, click and 👎 is sent to the backend as an event; if the
+backend is down, clicks and shown lists wait in the extension and are sent when the panel next
+opens. To build and load it, see section 7 of
 [the WSL2 setup](docs/setup-windows-wsl2.md#7-the-chrome-extension-sidekicks-selection-m5)
 (`just ext-install`, `just ext-win`).
 
