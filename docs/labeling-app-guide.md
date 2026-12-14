@@ -1,14 +1,14 @@
 # How to build a labeling app (a data-science study note)
 
 Labels are the most expensive data in most projects, and the tool you collect them with shapes
-what they mean. This note walks through how SideKick's labeling app (`notebooks/05_labeling.py`,
+what they mean. This note walks through how SideKick's labeling app (`marimo/05_labeling.py`,
 `just label-app`) was designed and built, so you can build one for any project.
 
 It has three parts:
 
 1. **Design**: the decisions that make labels useful, before any code.
 2. **Build**: marimo's reactive model, then a 150-line working app you can run and change
-   ([`notebooks/examples/mini_labeler.py`](../notebooks/examples/mini_labeler.py)).
+   ([`marimo/examples/mini_labeler.py`](../marimo/examples/mini_labeler.py)).
 3. **Use**: testing the app, checking label quality, and exercises.
 
 Ready-made tools exist (Label Studio, Prodigy, Argilla) and are the right choice for large
@@ -97,7 +97,7 @@ evaluation becomes circular. Things to hide:
 ### The architecture: logic module plus a thin UI
 
 ```
-sidekick/labeling.py          notebooks/05_labeling.py
+sidekick/labeling.py          marimo/05_labeling.py
 (pure Python, tested)         (marimo: layout and clicks only)
 - ranked_pools / filtered     - pickers (data, queue, current video)
 - next_item (queue order)     - card + form
@@ -150,7 +150,7 @@ writing a label.
 
 ### The minimal app
 
-[`notebooks/examples/mini_labeler.py`](../notebooks/examples/mini_labeler.py) is the whole
+[`marimo/examples/mini_labeler.py`](../marimo/examples/mini_labeler.py) is the whole
 pattern in about 150 lines, with no SideKick code. It labels a hard-coded list into
 `labels.db` in the current folder.
 
@@ -158,8 +158,8 @@ Run it:
 
 ```bash
 cd ~/YouTube-SideKick
-uv run --group nb marimo edit notebooks/examples/mini_labeler.py   # see and change the code
-uv run --group nb marimo run notebooks/examples/mini_labeler.py    # the app view only
+uv run --group nb marimo edit marimo/examples/mini_labeler.py   # see and change the code
+uv run --group nb marimo run marimo/examples/mini_labeler.py    # the app view only
 ```
 
 Its eight cells, in order:

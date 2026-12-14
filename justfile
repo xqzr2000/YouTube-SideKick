@@ -77,7 +77,7 @@ label *args:
 # time, scores and ranks hidden; Ctrl+C stops it.
 # The M6 labeling app (NB05) at http://localhost:2718
 label-app:
-    uv run --group nb marimo run --headless --port 2718 notebooks/05_labeling.py
+    uv run --group nb marimo run --headless --port 2718 marimo/05_labeling.py
 
 # E6: why YouTube keeps showing unwanted videos (stickiness, spread, channels, after a 👎)
 [positional-arguments]
@@ -117,7 +117,7 @@ label-app-lan:
     echo "Phone/laptop:  http://${lan:-<the PC IPv4 address from ipconfig>}:2718   (type the http:// part; Safari tries https otherwise)"
     # --proxy only changes the link marimo prints (localhost instead of 0.0.0.0, which a
     # browser can't open); the server still listens on every address for the phone
-    exec uv run --group nb marimo run --headless --host 0.0.0.0 --port 2718 --proxy localhost:2718 --token-password-file "$pw" notebooks/05_labeling.py
+    exec uv run --group nb marimo run --headless --host 0.0.0.0 --port 2718 --proxy localhost:2718 --token-password-file "$pw" marimo/05_labeling.py
 
 # Set gate + Stage C thresholds from your labels (dry run; `just tune --write` saves them)
 [positional-arguments]
@@ -140,9 +140,9 @@ parse-check *files:
 fetch *args:
     uv run python -m sidekick.scrape.cli "$@"
 
-# Open a notebook in marimo (NB01 candidate pools by default; `just nb notebooks/02_filters.py`
-# for NB02 filters, `just nb notebooks/03_representations.py` for NB03 representations)
-nb notebook="notebooks/01_candidates.py":
+# Open a marimo notebook (NB01 candidate pools by default; `just nb marimo/02_filters.py`
+# for NB02 filters, `just nb marimo/03_representations.py` for NB03 representations)
+nb notebook="marimo/01_candidates.py":
     uv run --group nb marimo edit --headless {{notebook}}
 
 # --- Chrome extension (M5). Needs Node 22+ in this Linux environment (docs/setup-*.md) ---

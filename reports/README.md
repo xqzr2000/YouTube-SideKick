@@ -2,7 +2,7 @@
 
 One write-up per experiment from the spec (§8). Each states the question, setup, results with
 uncertainty, decision and threats to validity. Numbers come from one user's private labels;
-only aggregates appear here, and the notebooks rerun every analysis on the public synthetic
+only aggregates appear here, and the marimo notebooks (`marimo/`) rerun every analysis on the public synthetic
 sample.
 
 | ID | Report | Status |

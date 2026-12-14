@@ -1,7 +1,7 @@
 # E1 — Which text representation should the filters use?
 
 *M3 · 2026-11-04/05 · data: one user's hand labels on one machine (private; aggregate numbers only)
-· reproduce with `just sim --eval --md` and NB03 (`notebooks/03_representations.py`)*
+· reproduce with `just sim --eval --md` and NB03 (`marimo/03_representations.py`)*
 
 ## Question
 

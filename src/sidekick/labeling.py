@@ -1,4 +1,4 @@
-"""Label queues for the M6 labeling app (``notebooks/05_labeling.py``).
+"""Label queues for the M6 labeling app (``marimo/05_labeling.py``).
 
 M6 compares rankers offline by re-ranking logged pools: for each compute, every candidate that
 reached the ranking step (decisions stage ``R``, shown or not). NDCG@10 and P@10 of a new

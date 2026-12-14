@@ -143,7 +143,7 @@ def test_load_labeling_picks_db_only_with_ranked_computes(tmp_path, monkeypatch)
 def test_nb05_runs_on_sample(tmp_path, monkeypatch):
     pytest.importorskip("marimo")
     monkeypatch.setenv(ENV_VAR, str(tmp_path))
-    spec = importlib.util.spec_from_file_location("nb05", ROOT / "notebooks" / "05_labeling.py")
+    spec = importlib.util.spec_from_file_location("nb05", ROOT / "marimo" / "05_labeling.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     _, defs = mod.app.run()
@@ -155,7 +155,7 @@ def test_mini_labeler_runs(tmp_path, monkeypatch):
     """The study-guide example (docs/labeling-app-guide.md) runs and creates its table."""
     pytest.importorskip("marimo")
     monkeypatch.setenv("MINI_LABELS_DB", str(tmp_path / "labels.db"))
-    path = ROOT / "notebooks" / "examples" / "mini_labeler.py"
+    path = ROOT / "marimo" / "examples" / "mini_labeler.py"
     spec = importlib.util.spec_from_file_location("mini_labeler", path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)

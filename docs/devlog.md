@@ -65,6 +65,7 @@ evidence from real pages comes from the owner's runs.
 | #52 | M7 | E5 (scoped down): relabel queue in the labeling app (schema v6 `relabels`), Stage C half-life switch (off), pre-registered rule; `just e5` |
 | #53 | M7 | E5 part 1 report (relabel: no drift shown, meh is the noisy label); README status and roadmap with M8; how the project is built (AI-assisted); study log §14.11–14.12 |
 | #54 | M8a | Rendered slates and attributed feedback: panel events (`slate_rendered`, click, 👎) with exposure ids, rank and idempotency keys; `POST /events`; schema v7 `events`; offline queue in the extension; `just telemetry-sample`; event contract |
+| #55 | M8 | Repo layout: marimo notebooks move to `marimo/`; `notebooks/` is now for Colab, with the walkthrough skeleton (setup cell + outline) |
 
 ---
 
@@ -942,3 +943,26 @@ evidence from real pages comes from the owner's runs.
   pointed at the latest slate, at the right video for their rank.
 - **Next:** the owner pulls, runs `just dev`, rebuilds the extension, and uses the panel day
   to day; the owner writes the SQL report on both databases.
+
+## Session 13, end — a folder layout shared across the owner's repos
+
+- **Decision (owner):** the same layout in all of the owner's repos: **`notebooks/` holds
+  Colab notebooks** (`.ipynb`, run in the browser, nothing to install), and **`marimo/` holds
+  marimo notebooks** (local `.py` apps).
+- **PR #55:**
+  - `git mv notebooks marimo` (NB01, NB02, NB03, the NB05 labeling app,
+    `examples/mini_labeler.py`). Updated everything current that named the old paths:
+    `justfile` (`just nb`, `just label-app`, `just label-app-lan`), the ruff per-file
+    ignores, the tests that load the notebooks, the labeling app guide, the study log, the E1
+    report, and two docstrings. **Older devlog entries keep the paths they had.**
+  - `marimo/README.md`: what each notebook shows and how to run it.
+  - `notebooks/walkthrough.ipynb`: one notebook for the whole project, as a **skeleton**: a
+    setup cell (clone at a ref, install, point `SIDEKICK_HOME` at an empty folder, load the
+    synthetic sample) and nine section headings with a one-line summary, a link to the study
+    log, and empty "in my words" and "re-implement" slots (NDCG@10, a plain and a clustered
+    bootstrap, the interest-gate threshold, the v0 score). The owner writes the rest.
+  - `notebooks/README.md` with an Open-in-Colab badge and the authorship split.
+- **Checked:** 307 tests (one new: the notebook is valid, saved without outputs, and its
+  setup cell compiles and uses only the sample). The setup cell was run in a fresh Python 3.12
+  environment: it cloned `main`, installed SideKick and loaded the sample (8 pages, 154
+  candidates).
