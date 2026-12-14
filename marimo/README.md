@@ -13,4 +13,4 @@ locally on your own data in `~/.sidekick/`, and fall back to the synthetic sampl
 | `examples/mini_labeler.py` | A ~150-line labeling app with no SideKick code, for the [labeling app guide](../docs/labeling-app-guide.md) | `uv run --group nb marimo edit marimo/examples/mini_labeler.py` |
 
 The Colab walkthrough for readers who don't want to install anything is in
-[`../notebooks/`](../notebooks/).
+[`../notebooks/`](../notebooks/YouTube_SideKick_Project_Walkthrough.ipynb).
