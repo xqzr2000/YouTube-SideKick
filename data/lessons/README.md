@@ -39,8 +39,11 @@ The export is built from an allowlist, so nothing below can get in:
   stay, the text is `null`
 - label and relabel reasons, 👎 notes, the raw page log, the panel's events
 
-Then a second check searches every field except the public video metadata for each of those
-private strings, and `just export-lessons` refuses to write the file if it finds one.
+Then a second check searches every field for each of those private strings, and
+`just export-lessons` refuses to write the file if it finds one, naming the field. It skips the
+public video metadata, the title-based queries and the feature descriptions (code text), and
+it accepts a match when the whole field value is YouTube's own words: a diversity group such as
+`channel:chemometrics lab` comes from a channel name, and a one-word Interest can be that word.
 
 **What it does make public:** which videos were current videos and what was labeled under
 them. The command prints that list before writing, so the owner reads it before committing.

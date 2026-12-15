@@ -130,7 +130,23 @@ def test_a_leak_is_caught(filled):
     data = L.build(store)
     data["pools"][0]["rows"][0]["group"] = "Late night political show zqxdontshow"
     hits = L.private_hits(data, L.private_strings(store, SECRET_PROFILE))
-    assert hits == ["late night political show zqxdontshow"]
+    assert hits == [("late night political show zqxdontshow", "pools[0].rows[0].group")]
+
+
+def test_youtube_words_and_feature_descriptions_are_not_leaks():
+    # a one-word Interest that is also a channel name and a word in the feature descriptions
+    data = {
+        "features": {"lang_conf": "fastText confidence of the detected language"},
+        "videos": {"V1": {"title": "PCA for spectra", "channel": "Chemometrics Lab"}},
+        "pools": [
+            {"rows": [{"group": "channel:chemometrics lab"}, {"group": "person:Chemometrics"}]}
+        ],
+        "filters": [{"features": {"clickbait_parts": {"bait_phrases": ["chemometrics lab"]}}}],
+    }
+    assert L.private_hits(data, {"chemometrics", "language"}) == []
+    # the same word in a field that isn't YouTube's text is still a leak
+    data["pools"][0]["rows"].append({"group": "chemometrics and spectroscopy"})
+    assert L.private_hits(data, {"chemometrics"}) == [("chemometrics", "pools[0].rows[2].group")]
 
 
 def test_cli_refuses_on_a_leak_and_writes_otherwise(filled, tmp_path, monkeypatch, capsys):

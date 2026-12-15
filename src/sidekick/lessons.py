@@ -369,12 +369,59 @@ def private_strings(store: Store, profile: Profile | None = None) -> set[str]:
     return {s.strip().lower() for s in out if s and len(s.strip()) >= 4}
 
 
-def private_hits(data: dict[str, Any], secrets: set[str]) -> list[str]:
-    """Private strings found anywhere in the export except the public video metadata and the
-    title-based query text (both are YouTube's words, which an Interest may well share)."""
-    rest = {k: v for k, v in data.items() if k not in ("videos", "queries")}
-    blob = json.dumps(rest, ensure_ascii=False).lower()
-    return sorted(s for s in secrets if s in blob)
+def _strings(obj: Any, path: str = "") -> Iterable[tuple[str, str]]:
+    """``(path, text)`` for every string value and dict key in the export."""
+    if isinstance(obj, str):
+        yield path, obj
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            yield f"{path}.{k}", str(k)
+            yield from _strings(v, f"{path}.{k}")
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            yield from _strings(v, f"{path}[{i}]")
+
+
+_GROUP_PREFIX = ("channel:", "person:")
+
+
+def _public_text(data: dict[str, Any]) -> str:
+    """YouTube's own words in the export: titles and channels, casefolded."""
+    parts = [
+        f"{v.get('title') or ''}\n{v.get('channel') or ''}" for v in data.get("videos", {}).values()
+    ]
+    return "\n".join(parts).lower()
+
+
+def private_hits(data: dict[str, Any], secrets: set[str]) -> list[tuple[str, str]]:
+    """``(private string, field path)`` for each private string found in the export.
+
+    Skipped, because they hold no profile text by construction: ``videos`` (YouTube's
+    metadata), ``queries`` (title-based text only) and ``features`` (the feature descriptions,
+    copied from the code). A hit is also allowed when the **whole** field value is YouTube's
+    own text, i.e. it appears in some video's title or channel: a diversity group such as
+    ``channel:chemometrics lab`` or ``person:Chemometrics`` is built from those, and a one-word
+    Interest may well be such a word. Any other hit is a leak."""
+    if not secrets:
+        return []
+    public = _public_text(data)
+    hits = []
+    for key, value in data.items():
+        if key in ("videos", "queries", "features"):
+            continue
+        for path, text in _strings(value, key):
+            low = text.lower()
+            found = [s for s in secrets if s in low]
+            if not found:
+                continue
+            bare = low
+            for pre in _GROUP_PREFIX:
+                if bare.startswith(pre):
+                    bare = bare[len(pre) :]
+            if bare and bare in public:
+                continue
+            hits.extend((s, path) for s in found)
+    return sorted(set(hits))
 
 
 def write(data: dict[str, Any], path: Path) -> int:
@@ -426,8 +473,10 @@ def main(argv: list[str] | None = None) -> int:
         hits = private_hits(data, private_strings(store, profile))
     if hits:
         print("Refusing to write: private text found in the export:", file=sys.stderr)
-        for h in hits:
-            print(f"  - {h[:60]}", file=sys.stderr)
+        for secret, path in hits[:20]:
+            print(f"  - {secret[:60]!r} in {path}", file=sys.stderr)
+        if len(hits) > 20:
+            print(f"  … and {len(hits) - 20} more", file=sys.stderr)
         return 2
     for line in summary(data):
         print(line)
