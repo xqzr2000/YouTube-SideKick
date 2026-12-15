@@ -69,6 +69,7 @@ evidence from real pages comes from the owner's runs.
 | #56 | M8 | The project walkthrough notebook (Colab): the whole project for a reader outside it, with the real pipeline run on an invented YouTube and the recorded results |
 | #57 | M8 | README rewritten as a project overview: problem statement, quick start, data pipeline (Mermaid), ML models and results, labeling and marimo on the phone, disclaimer (adds SponsorBlock and the signed-in tab list), privacy, license; labeling essay opens the labeling app guide |
 | #58 | M8 | README intro: how the project is built (AI coding agent, who did what) with links to the dev log and the study log |
+| #59 | M8 | README pipeline: an animated SVG (light and dark) with the median stage counts of 37 real computes, replacing the Mermaid chart; stage-by-stage table folded under it; `scripts/pipeline_funnel.py` (the counts) and `scripts/make_pipeline_svg.py` (the drawing) |
 
 ---
 
@@ -1018,3 +1019,11 @@ evidence from real pages comes from the owner's runs.
   is quoted from E1, E3, E4 and E5.
 - **PR #58 (owner's request):** the intro says the project was built with an AI coding agent,
   what the owner did and what the agent did, and links the dev log and the study log.
+- **PR #59 (owner's request: the Mermaid chart was too long to read):** a five-step animated
+  SVG (CSS only, since GitHub shows SVGs as images; still for reduced motion; light and dark
+  through `<picture>`), with the details folded under it. The owner ran the funnel query on
+  WSL2 over 37 full computes (2026-11-06 to 2026-12-14): medians 33 collected (20 from up-next),
+  30 after Stage A, 30 after Stage B (25 enriched), 28 after Stage C, 10 shown; about 70 s per
+  compute; **search rounds 2-3 never ran**, because round 1 always left more than 10 videos.
+  So the filters remove little and the ranking does most of the choosing; the diagram shows
+  that path, and rounds 2-3 moved to the table.

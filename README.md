@@ -80,37 +80,32 @@ or [ChromeOS + Crostini](docs/setup-chromeos.md) (paused since 2026-11-12).
 
 ## Data pipeline
 
-One compute, from the open tab to ten cards:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/pipeline-dark.svg">
+  <img src="docs/img/pipeline-light.svg" width="100%" alt="One compute in five steps, as medians over 37 real computes: collect 33 videos from the up-next lists and one search; hard filters leave 30; enrichment leaves 30; soft filters leave 28; the v0 score ranks them and 10 are shown.">
+</picture>
 
-```mermaid
-flowchart TD
-    IN["Panel opens on a video<br/>+ the signed-in up-next list from your tab"] --> W
-    W["Round 0: the video's watch page, signed out<br/>metadata + YouTube's up-next list"] --> GT
-    GT["Interest gate (e5) and topic anchor (spaCy)"] --> NEW
-    NEW["New candidates in this round"] --> A
-    A["Stage A: hard filters<br/>Shorts, live, duration, writing system,<br/>excluded channels and keywords, past 👎"] --> PS
-    PS["Pre-score on cheap fields<br/>topic, recurrence, list position"] --> B
-    B["Stage B: enrichment, best pre-scores first<br/>watch page, SponsorBlock, language of title + description"] --> C
-    C["Stage C: soft filters<br/>close to a Don't-show line or a 👎'd video,<br/>clickbait title, promo description"] --> Q
-    Q{"Search again?<br/>round 1 always;<br/>rounds 2-3 only if fewer than 10 survive"}
-    Q -- yes --> S["Round 1: topic search + Interests search if the gate is on<br/>Rounds 2-3: expanded query + up-next of the best survivors"]
-    S --> NEW
-    Q -- no --> V["v0 score on all survivors"]
-    V --> TOP["Top 10 cards in the panel"]
-    TOP --> EV["Events: list shown, click, 👎 with a note"]
-    EV --> DB[("SQLite in ~/.sidekick<br/>queries, candidates, decisions, events")]
-```
+Most videos survive the filters: the filters remove the few I clearly don't want, and the
+ranker does most of the choosing, 10 out of about 28.
 
-- **Sources.** YouTube's own up-next lists come first (signed out from the watch page, and
-  signed in from your open tab); search pages fill the gaps. Pages are parsed from the JSON
-  embedded in them, not from the HTML layout.
-- **Budget.** Enrichment is the slow step (about 2.7 s per uncached page), so it goes to the
-  25 candidates with the best pre-scores; the rest pass through unenriched. Rounds 2-3 don't
-  start after 60 s. The budget was fitted from logged compute times
-  ([E3](reports/E3-timing.md)).
-- **Logging.** Every query, candidate, filter decision (with its reasons and scores) and shown
-  list goes to SQLite. Raw pages are kept for 90 days, so the pipeline can be replayed when the
-  parser or a feature changes.
+<details>
+<summary><b>Stage by stage</b></summary>
+
+| Step | What happens | Details |
+|---|---|---|
+| 1. Collect | The current video's watch page (signed out) gives its metadata and YouTube's up-next list; the panel adds the signed-in up-next list from your tab. Round 1 always runs one search: the topic query, plus an Interests query when the interest gate is on. | Pages are parsed from the JSON embedded in them, not from the HTML layout. The interest gate (e5) and the topic anchor (spaCy) are set here. |
+| 2. Hard filters (Stage A) | Drops Shorts, live streams, videos too short or too long, titles mostly in a non-Latin script (when your profile's languages use Latin script), excluded channels and keywords, and videos you 👎'd. | Cheap fields only. A dropped video keeps all its reasons. |
+| 3. Enrich (Stage B) | The best 25 by a cheap pre-score (topic, recurrence, list position) get their watch page, SponsorBlock data and a language check on title + description. | Enrichment is the slow step (about 2.7 s per uncached page); the rest pass through unenriched. Budget fitted from logged times ([E3](reports/E3-timing.md)). |
+| 4. Soft filters (Stage C) | Drops videos too close to a Don't-show line or to a 👎'd video, and clickbait titles or promo descriptions. | Thresholds set from labels, precision first. |
+| 5. Rank | The v0 score orders all survivors; the top 10 become cards. | Shown lists, clicks and 👎 (with a note) come back as events. |
+| Search again (rounds 2-3) | Only when fewer than 10 videos survive and the compute is under 60 s: an expanded query and the up-next lists of the best survivors. | Never needed so far: round 1 always left more than 10. |
+
+Every query, candidate, filter decision (with its reasons and scores) and shown list goes to
+SQLite. Raw pages are kept for 90 days, so the pipeline can be replayed when the parser or a
+feature changes. The numbers in the diagram come from `scripts/pipeline_funnel.py`, and
+`scripts/make_pipeline_svg.py` draws it.
+
+</details>
 
 
 ## Machine learning models
