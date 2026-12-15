@@ -54,6 +54,9 @@ The constraints I chose:
 **No install:** the [project walkthrough](notebooks/YouTube_SideKick_Project_Walkthrough.ipynb)
 ([open in Colab](https://colab.research.google.com/github/xqzr2000/YouTube-SideKick/blob/main/notebooks/YouTube_SideKick_Project_Walkthrough.ipynb))
 runs the real pipeline in the browser on an invented set of videos.
+The [models notebook](notebooks/YouTube_SideKick_Models_Explained.ipynb)
+([open in Colab](https://colab.research.google.com/github/xqzr2000/YouTube-SideKick/blob/main/notebooks/YouTube_SideKick_Models_Explained.ipynb))
+explains every model below from scratch and runs it on the real development data.
 
 **Locally** (Linux, or WSL2 on Windows; needs [uv](https://docs.astral.sh/uv/) and
 [just](https://just.systems/)):
@@ -110,7 +113,9 @@ feature changes. The numbers in the diagram come from `scripts/pipeline_funnel.p
 
 ## Machine learning models
 
-All models run on a CPU and are downloaded once into `~/.sidekick/models/` (`just models`).
+All models run on a CPU and are downloaded once into `~/.sidekick/models/` (`just models`). Each one is
+built from scratch on a small example, checked against the library, and run on the real
+development data in the [models notebook](notebooks/YouTube_SideKick_Models_Explained.ipynb).
 
 | Model | What it does in SideKick | Code |
 |---|---|---|

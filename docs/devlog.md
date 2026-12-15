@@ -74,6 +74,7 @@ evidence from real pages comes from the owner's runs.
 | #61 | M8 | `just export-lessons`: a frozen, allowlisted export of real pools, labels and filter decisions for the models notebook (`data/lessons/`), with a privacy check that refuses to write on any private string |
 | #62 | M8 | Export privacy check: names the field of each hit; skips the feature descriptions; accepts a whole field value that is YouTube's title or channel text |
 | #63 | M8 | Export format 2: each seed label carries the gate score of its own time (and a profile version number), not the newest compute's |
+| #64 | M8 | The models notebook (Colab): every model from scratch, checked against its library, on the real lesson data (`data/lessons/sidekick_real.json.gz`, format 2); README, notebooks README, walkthrough and study log link to it |
 
 ---
 
@@ -1092,4 +1093,32 @@ evidence from real pages comes from the owner's runs.
   yes and no at the same score). **PR #63:** each seed label gets the gate score of the newest
   compute at or before it (else the first after), with that compute's profile **version
   number** (1, 2, 3, … by first appearance; no hash, no text). Format version 2.
+- **Second export (owner, after #63):** format 2. Seed answers now pair with their own time's
+  score and profile version (5 versions). Pools differ from the first export only in
+  `age_days_log` (ages are computed on the export date).
+- **PR #64: `notebooks/YouTube_SideKick_Models_Explained.ipynb`** (88 cells, run here top to
+  bottom in a fresh Python 3.12 environment with all three real models, about 45 s; the source
+  is pinned to the commit that adds the data). Each lesson: the idea, a from-scratch version
+  checked against the library, the model on the real export, the decision, a takeaway. Checks
+  that held: TF-IDF matches scikit-learn to 1e-13, the SVD's singular values match
+  `TruncatedSVD`, our `center()` and MMR match SideKick's, v0 recomputed equals all 658 logged
+  scores, the from-scratch logistic regression is within 0.008 of scikit-learn's weights, and
+  NDCG, the bootstrap, the E3 budget (30 pages) and κ (0.46) match SideKick's functions.
+- **What the real data said in the notebook** (20 fully labeled pools): v0 NDCG@10 0.905
+  [0.854, 0.951] vs random 0.633; logistic regression 0.900; linear RankNet 0.886; linear
+  LambdaRank 0.919 (+0.014 [−0.011, +0.044]); LightGBM 0.906; all learned intervals include 0,
+  so v0 stays and LambdaRank is the one to retry at ~30 pools. (E4's 0.916 was on 19 pools;
+  the notebook recomputes on the export's 20.) Per-pool AUC of similarity to the current
+  video: e5 0.91 (0.92 live), TF-IDF 0.89, LSA 0.87–0.88 at 8–16 directions, 0.83 at 64. A
+  toy contrastive embedder reached 100 % on its 14 training pools and 93 % on 6 held-out ones
+  (94 % before training): it memorized, the reason for a pretrained e5. Clickbait AUC 0.55.
+  MMR: λ 0.9 +0.003 (noise), λ 0.75 0.866, λ 0.5 0.678. Gate: the first answers separate
+  (yes 0.25–0.50, no ≤ 0.03); stand-up specials answered yes 5–9 days after their last
+  compute score near 0, and a news report answered yes scores −0.01 the same day.
+- *Fixed while writing:* the toy name tagger first memorized words and found no names; shape
+  features plus "seen in lowercase in the real titles", with an averaged perceptron, found 9
+  of 10 test name words (7 of 16 guesses were title-case words, the same failure as spaCy's).
+  The prose was checked against every output and corrected where a draft number was wrong.
+- Authorship: written by Claude, reviewed by the owner; stated in the notebook, the notebooks
+  README and the plan.
 
