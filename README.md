@@ -200,19 +200,21 @@ def _(mo):
     get_tick, set_tick = mo.state(0)  # "something changed, look again"
     return get_tick, set_tick
 
+
 @app.cell
 def _(ORDER, get_tick, labeled_ids):
-    get_tick()                        # reading the tick makes this cell rerun when it changes
+    get_tick()  # reading the tick makes this cell rerun when it changes
     done = labeled_ids()
     queue = [i for i in ORDER if i not in done]
     item = queue[0] if queue else None
     return item, queue
 
+
 @app.cell
 def _(form, item, save, set_tick):
     if form is not None and form.value and form.value["label"]:
         save(item, form.value["label"], form.value["reason"])
-        set_tick(lambda t: t + 1)     # the queue cell reruns: next item
+        set_tick(lambda t: t + 1)  # the queue cell reruns: next item
 ```
 
 Try it from a clone:
