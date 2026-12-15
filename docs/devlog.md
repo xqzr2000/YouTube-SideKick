@@ -75,6 +75,7 @@ evidence from real pages comes from the owner's runs.
 | #62 | M8 | Export privacy check: names the field of each hit; skips the feature descriptions; accepts a whole field value that is YouTube's title or channel text |
 | #63 | M8 | Export format 2: each seed label carries the gate score of its own time (and a profile version number), not the newest compute's |
 | #64 | M8 | The models notebook (Colab): every model from scratch, checked against its library, on the real lesson data (`data/lessons/sidekick_real.json.gz`, format 2); README, notebooks README, walkthrough and study log link to it |
+| #65 | Learning pass | Walkthrough: label counts from the owner's query (846), current PR and test counts, source pin moved to #64's merge, hidden In-my-words cells for the owner; README: Scout's label app as a second example, the `data/lessons/` exception stated under Privacy; ChromeOS guide titled paused |
 
 ---
 
@@ -1121,4 +1122,37 @@ evidence from real pages comes from the owner's runs.
   The prose was checked against every output and corrected where a draft number was wrong.
 - Authorship: written by Claude, reviewed by the owner; stated in the notebook, the notebooks
   README and the plan.
+
+## Session 16 — 2026-12-15: getting ready for the learning pass
+
+- **Decision (owner):** stage 1 is done as a product and a write-up. Before any new work, a
+  four-week learning pass (Dec 15 – Jan 11) in which the **owner writes** and Claude doesn't:
+  the SQL validation report (M8a), "In my words" explanations of ten techniques next to the
+  walkthrough sections they explain, five decision stories and a model card. Exit test: walk
+  the walkthrough's 15-minute path out loud, without notes. Claude may make this small PR,
+  check the owner's writing for facts against the reports and code, and explain concepts on
+  request. `just demo` and the deterministic tie-break are left out (owner's choice: keep the
+  PR small).
+- **PR #65 (this one):**
+  - *Counts.* The walkthrough said 760+ labels in four places; the README and session 14 say
+    846 (the owner's read-only query, PR #60: 2026-11-04 to 11-27, good 389 / meh 203 /
+    bad 254, 22 current videos, 644 through the app). The walkthrough now uses 846 and that
+    breakdown. The other counts in the same cells were rechecked: PRs 56 → 65, Python tests
+    307 → 316 (`uv run pytest` here: 316 passed), so 332 → 341 tests with the 25 extension
+    tests. The 19 fully labeled pools and their 560 labels are unchanged.
+  - *Pin.* `SOURCE_COMMIT` moves from #55's merge to #64's (`b7a5c37`). The only change under
+    `src/` since then is the new `sidekick/lessons.py`, which the walkthrough doesn't import,
+    so the saved outputs still hold; the Colab run of both notebooks is still to come
+    (owner).
+  - *In-my-words cells.* Eleven markdown cells holding only an HTML comment (the topic and
+    "5-8 sentences in your own words"), so they render as nothing on GitHub and in Colab until
+    the owner writes in them: ten techniques plus the labeling app (§5). Seven markdown cells
+    were split at a section heading so each one sits at the end of the section it explains.
+    The notebook goes from 52 to 70 cells; code cells are unchanged apart from the pin.
+  - *README.* The labeling section links to Scout's phone labeling app
+    (`xqzr2000/russells-scout`, `notebooks/label_app.py`) as the same marimo pattern in a
+    second domain, with the rule both follow: code public, data private. Privacy now names
+    `data/lessons/` as the one place real (allowlisted, privacy-checked) data is committed;
+    before, it said only that `data/sample/` is synthetic.
+  - *ChromeOS guide* title: "(secondary)" → "(paused)", matching its own note and the README.
 
