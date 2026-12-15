@@ -72,6 +72,7 @@ evidence from real pages comes from the owner's runs.
 | #59 | M8 | README pipeline: an animated SVG (light and dark) with the median stage counts of 37 real computes, replacing the Mermaid chart; stage-by-stage table folded under it; `scripts/pipeline_funnel.py` (the counts) and `scripts/make_pipeline_svg.py` (the drawing) |
 | #60 | M8 | README labeling section: labeling as real data science work, label counts and pace from the owner's database, the app's design (whole pools, blind, relabel check), the phone, a phone screenshot on the synthetic sample, and a short marimo tutorial built on the mini labeler |
 | #61 | M8 | `just export-lessons`: a frozen, allowlisted export of real pools, labels and filter decisions for the models notebook (`data/lessons/`), with a privacy check that refuses to write on any private string |
+| #62 | M8 | Export privacy check: names the field of each hit; skips the feature descriptions; accepts a whole field value that is YouTube's title or channel text |
 
 ---
 
@@ -1073,4 +1074,12 @@ evidence from real pages comes from the owner's runs.
     them. The command prints that list before writing.
   - Tests run the real pipeline with a profile full of planted markers, and check that none
     reaches the file, that a planted leak is caught, and that the CLI refuses to write on it.
+- **First real run (owner, WSL2):** the check refused to write, on two one-word profile
+  strings. One was a word in the feature descriptions copied from the code ("detected
+  language"); the other was most likely a diversity group built from a channel name or a
+  title-case word. Both were false alarms from substring matching, not leaks, but the message
+  didn't say where they were. **PR #62:** every hit now prints its field path; the feature
+  descriptions are skipped; a hit is accepted only when the whole field value appears in some
+  video's title or channel (with a `channel:` / `person:` group prefix removed). The same word
+  in any other field still blocks the write (tested).
 
