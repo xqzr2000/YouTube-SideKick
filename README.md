@@ -7,148 +7,180 @@ Inspired by Andrej Karpathy's [HackerTube project](https://karpathy.bearblog.dev
 https://github.com/user-attachments/assets/4c383c72-8002-434b-b403-070a67a8c993
 
 
-## Overview
+## Problem statement
 
-On a YouTube watch page, right-click and choose **"SideKick's Selection"** (or click the toolbar icon) to open the side panel. It shows 10 videos to watch next, picked for the video you're on. A local Python backend (running on Linux) handles the processing.
+YouTube's recommendations optimize for watch time across a very large population. A viewer who
+opens a university lecture often wants *the next lecture*, or something close to it, but the
+up-next list also carries whatever is popular right now. SideKick asks a narrower question for
+one person: **given the video I'm watching and a short profile I wrote, which ten videos should
+come next?**
 
-On the surface, SideKick is a browser extension. At its core, it's a data science project: I'm building a recommendation engine from scratch.
+The profile is a plain Markdown file, kept private on the user's machine:
 
-## Status
+```markdown
+Interests
+- Bayesian statistics
+- reinforcement learning
+- chemometrics
 
-The extension works end to end. M0–M6 are done, and M7 is in progress.
+Rules
+- language: en
+- min_duration: 3m
+- max_duration: 150m
 
-- **M1–M2:** parsers, polite fetcher, profile, SQLite store, Stage A/B filters, enrichment
-  (NB01, NB02).
-- **M3:** hand labels, TF-IDF / LSA / e5 text representations, interest gate, Stage C soft
-  filters (NB03, [E1](reports/E1-representations.md), [E2](reports/E2-interest-gate.md)).
-- **M4:** topic anchor, `just recommend` with backfill rounds, v0 score, MMR with group caps
-  ([E3 timing](reports/E3-timing.md)).
-- **M5:** backend API and the Chrome extension; English-only rule for non-Latin titles, with
-  English and cross-lingual searches for non-English videos.
-- **First result ([E4 part 1](reports/E4-ranker.md)):** on 7 seed videos, 66 % of SideKick's
-  top 10 were labeled good, against 49 % of YouTube's own first 10 up-next (bad: 14 % vs 31 %).
-- **M6:** a labeling app (also for phones), offline evaluation (NDCG@10) and learned
-  rankers. The learned rankers didn't beat v0 on held-out videos; dropping the performer cap
-  and MMR did (NDCG@10 0.825 → 0.895, bad 15 % → 5 %; [E4 part 2](reports/E4-ranker.md)).
-- **M7 so far:**
-  - **No caps at all:** the course cap was judged by a rule fixed in advance and dropped
-    once 8 lecture pools were labeled. SideKick's top 10 is now plain v0 score order:
-    NDCG@10 **0.916** on 19 fully labeled pools (560 labels), against 0.814 with the M5 caps
-    ([E4 addendum](reports/E4-ranker.md)).
-  - **[E6](reports/E6-persistence.md):** YouTube keeps resurfacing unwanted videos through
-    breadth, not stickiness: fresh, popular videos from a few channels, shown under unrelated
-    current videos.
-  - **[E5 part 1](reports/E5-drift.md):** 50 early labels answered again, blind, after 39
-    days: agreement 68 %, κ 0.46, no drift shown. Good and bad answers held; "meh" didn't.
+Don't show me
+- political commentary and election news
+- reaction videos
+```
 
-### Roadmap
+A 👎 on a card in the panel asks for a short note and appends it under "Don't show me", so the
+profile grows from use. A click on a card is the only positive signal.
 
-- **M7, wrap-up:** `just demo`, which reproduces the method from a fresh clone on the
-  synthetic sample (not my numbers, which depend on my private labels); a deterministic
-  tie-break so a replay reconstructs the order that was shown; a model card; results in this
-  README. E5 part 2 (should old 👎 fade?) waits for ≥ 40 👎 over ≥ 28 days.
-- **M8a, telemetry:** an event for each list the panel actually shows, with clicks and 👎
-  tied to the list and rank they came from, and retry-safe IDs; a SQL report that validates
-  the events and reads the usage funnel (opened → shown → clicked → 👎).
-- **M8b, an experiment:** does a light diversity rule make the lists better in use? Item
-  labels can't measure whether a whole list is too repetitive, so this needs an online test.
-  With one user, each panel compute is randomized between two policies, under a brief fixed
-  in advance.
-- **A case study** of the whole project, written for a product reader.
+The constraints I chose:
 
-### How this is built
+- **Filter first, then rank.** Start from YouTube's own up-next list, remove what I don't want,
+  and search only to fill the gaps.
+- **Everything runs locally on a CPU,** with no GPU. No paid APIs, no LLM calls, no YouTube API
+  key. Every model is a small, classical one I can inspect.
+- **One compute takes at most about 90 seconds,** and runs only when the panel opens or I ask
+  for a new list.
+- **Rank by my own signal, not engagement.** View counts are a deliberately weak feature.
+- **Every decision is logged,** so each filter and ranking choice can be labeled and evaluated
+  offline.
 
-SideKick is an independent project built with an AI coding agent (Claude). I defined the
-problem, made the product and evaluation decisions, built the labeled dataset, ran all
-real-data experiments, and reviewed every PR. The agent wrote most of the pipeline and
-extension code, and the project walkthrough notebook, which I reviewed and edited. I'm writing
-the telemetry SQL report myself. The [dev log](docs/devlog.md)
-records who did what, session by session.
 
-See `docs/` for setup:
+## Quick start
 
-- [Windows 11 + Chrome + WSL2](docs/setup-windows-wsl2.md) (the development machine)
-- [ChromeOS + Chrome + Crostini](docs/setup-chromeos.md) (worked on 2026-11-06; paused since
-  2026-11-12)
-
-**Start here:** the [project walkthrough](notebooks/YouTube_SideKick_Project_Walkthrough.ipynb)
+**No install:** the [project walkthrough](notebooks/YouTube_SideKick_Project_Walkthrough.ipynb)
 ([open in Colab](https://colab.research.google.com/github/xqzr2000/YouTube-SideKick/blob/main/notebooks/YouTube_SideKick_Project_Walkthrough.ipynb))
-explains the whole project and runs the real pipeline on invented data in the browser.
-[`marimo/`](marimo/) holds the working notebooks (marimo apps that run locally on your own
-data, including the labeling app).
+runs the real pipeline in the browser on an invented set of videos.
 
-How it's being built, session by session: [dev log](docs/devlog.md).
-The data science used along the way, technique by technique, with the evidence and where the
-code is: [study log](docs/study-log.md).
+**Locally** (Linux, or WSL2 on Windows; needs [uv](https://docs.astral.sh/uv/) and
+[just](https://just.systems/)):
 
-Quick start (inside the Linux environment): `just sync && just test && just dev`, then open
-`http://localhost:8000/health` in Chrome.
+```bash
+git clone https://github.com/xqzr2000/YouTube-SideKick.git
+cd YouTube-SideKick
+just sync && just test     # install dependencies and run the tests
+just init                  # create ~/.sidekick/ with a starter profile.md (never overwrites)
+just models                # one-time downloads: fastText language ID, multilingual-e5-small, spaCy
+just recommend <video-id>  # one full compute; prints SideKick's top 10
+just dev                   # start the backend for the side panel on port 8000
+```
 
-Useful commands: `just models` (one-time downloads: ~1 MB language ID, ~120 MB
-multilingual-e5-small, ~13 MB spaCy `en_core_web_sm`), `just profile` (how your
-`profile.md` is read), `just fetch <video-id>` (fetch, run Stage A + B and log one
-compute), `just db` (what's in the database), `just label` (hand-label logged videos for the
-experiments), `just sim` (what the text representations find similar; `--eval` scores them against your
-labels), `just tune` (set the interest-gate and Stage C thresholds from your labels),
-`just topic <video-id>` (the topic anchor of a video and how its candidates match it).
-`just recommend <video-id>` runs one full compute (filters, a search round, more rounds when
-too few videos survive, v0 score) and prints SideKick's top 10 (`--cold` skips the page
-cache). `just e3` fits compute time against pages fetched and works out the largest
-enrichment budget that stays under 90 s ([E3 report](reports/E3-timing.md)).
-`just label --top10` labels SideKick's top 10 and YouTube's first 10 up-next, mixed, and
-`just label --stats` then compares their precision@10.
-`just label-app` opens the labeling app (M6) at `http://localhost:2718`: it labels each
-current video's whole ranked pool, shown or not, with scores and ranks hidden. How it was
-designed and built, as a study note: [labeling app guide](docs/labeling-app-guide.md).
-`just eval` scores the ranking (NDCG@10, P@10, bad@10) on fully labeled pools against
-baselines, with intervals over current videos (M6b); `just eval --learn` adds the learned
-rankers and diversity variants on held-out current videos, `just eval --caps` a grid of
-diversity-cap sizes (M6c), `just eval --queries` the label quality of past searches.
-`just e6` asks why YouTube keeps showing unwanted videos: how sticky they are, how widely
-they spread across current videos, which channels, and what happens after a 👎 (M7).
-`just telemetry-sample` writes a synthetic database of panel events, with planted problems
-to find, for checking SQL before running it on your own database ([event contract](docs/events.md)).
-`just e5` compares the relabel queue's answers with the first ones (agreement, Cohen's κ,
-drift vs noise) and checks the rule for fading old 👎 ([E5 report](reports/E5-drift.md)).
-`just label-app-lan` serves it, password-protected, to other devices on your network (setup:
-[WSL2 guide §8](docs/setup-windows-wsl2.md#8-label-from-another-device-on-your-network-the-chromebook)).
+Then open `http://localhost:8000/health` in Chrome. To build and load the extension
+(`just ext-install`, `just ext-win`), see section 7 of the
+[WSL2 setup](docs/setup-windows-wsl2.md#7-the-chrome-extension-sidekicks-selection-m5).
+On a YouTube watch page, right-click and choose **SideKick's Selection** (or click the toolbar
+icon) to open the panel.
 
-**Backend API (M5, for the side panel; `just dev` serves it on port 8000):**
-- `POST /computes` starts a compute. Body: `{"video_id", "upnext": [...], "trigger"}`, where
-  `upnext` is the signed-in list from the open tab. It returns a job to poll.
-- `GET /computes/{job_id}` reports progress steps, then the 10 cards. `GET /computes/latest`
-  returns the running or newest job.
-- `POST /events` (M8a) records what the panel did: each list it put on screen
-  (`slate_rendered`, with its own `exposure_id`), and each click or 👎 with the `exposure_id`
-  and rank it came from. A 👎 needs a note, which is appended to `profile.md`. Every event has
-  a client-generated id, so a retried request is stored once. See the
-  [event contract](docs/events.md).
-- `POST /feedback` records a `click` or a `downvote` without an exposure (the M5 call, kept
-  for older extension builds).
+Full setup: [Windows 11 + Chrome + WSL2](docs/setup-windows-wsl2.md) (the development machine)
+or [ChromeOS + Crostini](docs/setup-chromeos.md) (paused since 2026-11-12).
 
-Computes run one at a time. A request for another video waits in a queue, and a newer request
-replaces the waiting one.
 
-**Chrome extension (M5, `extension/`, WXT + TypeScript):** the right-click menu **SideKick's
-Selection** (or the toolbar icon) opens a side panel. The panel reads the video and its
-signed-in up-next list from the tab, shows progress while the backend computes, then shows 10
-cards. A click plays the video in the same tab and recomputes; 👎 asks for a note that goes
-into your profile. Each list shown, click and 👎 is sent to the backend as an event; if the
-backend is down, clicks and shown lists wait in the extension and are sent when the panel next
-opens. To build and load it, see section 7 of
-[the WSL2 setup](docs/setup-windows-wsl2.md#7-the-chrome-extension-sidekicks-selection-m5)
-(`just ext-install`, `just ext-win`).
+## Data pipeline
+
+One compute, from the open tab to ten cards:
+
+```mermaid
+flowchart TD
+    IN["Panel opens on a video<br/>+ the signed-in up-next list from your tab"] --> W
+    W["Round 0: the video's watch page, signed out<br/>metadata + YouTube's up-next list"] --> GT
+    GT["Interest gate (e5) and topic anchor (spaCy)"] --> NEW
+    NEW["New candidates in this round"] --> A
+    A["Stage A: hard filters<br/>Shorts, live, duration, writing system,<br/>excluded channels and keywords, past 👎"] --> PS
+    PS["Pre-score on cheap fields<br/>topic, recurrence, list position"] --> B
+    B["Stage B: enrichment, best pre-scores first<br/>watch page, SponsorBlock, language of title + description"] --> C
+    C["Stage C: soft filters<br/>close to a Don't-show line or a 👎'd video,<br/>clickbait title, promo description"] --> Q
+    Q{"Search again?<br/>round 1 always;<br/>rounds 2-3 only if fewer than 10 survive"}
+    Q -- yes --> S["Round 1: topic search + Interests search if the gate is on<br/>Rounds 2-3: expanded query + up-next of the best survivors"]
+    S --> NEW
+    Q -- no --> V["v0 score on all survivors"]
+    V --> TOP["Top 10 cards in the panel"]
+    TOP --> EV["Events: list shown, click, 👎 with a note"]
+    EV --> DB[("SQLite in ~/.sidekick<br/>queries, candidates, decisions, events")]
+```
+
+- **Sources.** YouTube's own up-next lists come first (signed out from the watch page, and
+  signed in from your open tab); search pages fill the gaps. Pages are parsed from the JSON
+  embedded in them, not from the HTML layout.
+- **Budget.** Enrichment is the slow step (about 2.7 s per uncached page), so it goes to the
+  25 candidates with the best pre-scores; the rest pass through unenriched. Rounds 2-3 don't
+  start after 60 s. The budget was fitted from logged compute times
+  ([E3](reports/E3-timing.md)).
+- **Logging.** Every query, candidate, filter decision (with its reasons and scores) and shown
+  list goes to SQLite. Raw pages are kept for 90 days, so the pipeline can be replayed when the
+  parser or a feature changes.
+
+
+## Machine learning models
+
+All models run on a CPU and are downloaded once into `~/.sidekick/models/` (`just models`).
+
+| Model | What it does in SideKick | Code |
+|---|---|---|
+| fastText `lid.176.ftz` | Language of title + description (Stage B) | [`features/lang.py`](src/sidekick/features/lang.py) |
+| `multilingual-e5-small` (int8 ONNX via fastembed) | Sentence embeddings: interest gate, Don't-show lines, 👎'd videos, similarity to the current video, English searches for non-English videos | [`embed/e5.py`](src/sidekick/embed/e5.py) |
+| TF-IDF and LSA (scikit-learn) | Baselines for e5, fitted on my own logged videos; fallback when e5 isn't downloaded | [`embed/tfidf.py`](src/sidekick/embed/tfidf.py) |
+| spaCy `en_core_web_sm` | Named entities and noun phrases for the topic anchor and its search query | [`topic/nlp.py`](src/sidekick/topic/nlp.py) |
+| Hand-built text scores | Clickbait score for titles, promo score for descriptions | [`features/text_signals.py`](src/sidekick/features/text_signals.py) |
+| Rocchio expansion | Pseudo-relevance feedback for the round 2-3 search query | [`recommend/queries.py`](src/sidekick/recommend/queries.py) |
+| v0 score (shipped) | Hand-weighted sum of topic match, similarity to the current video, interest match, recurrence, same channel, persistence and views | [`recommend/score.py`](src/sidekick/recommend/score.py) |
+| Logistic regression, LightGBM lambdarank | Learned rankers, trained and tested by leaving one current video out | [`rank/learn.py`](src/sidekick/rank/learn.py) |
+| MMR with group caps | Diversity re-ranking | [`recommend/diversity.py`](src/sidekick/recommend/diversity.py) |
+
+What the evaluations found:
+
+- **e5 didn't clearly beat TF-IDF** for similarity to the current video: all representations
+  scored AUC 0.75-0.78, because good next videos usually share course codes and lecturer names
+  ([E1](reports/E1-representations.md)).
+- **SideKick vs YouTube:** on 7 current videos, 66 % of SideKick's top 10 were labeled good,
+  against 49 % of YouTube's first 10 up-next ([E4 part 1](reports/E4-ranker.md)).
+- **The simple score won.** The learned rankers didn't beat v0 on held-out current videos.
+  Plain v0 score order reached NDCG@10 0.916 on 19 fully labeled pools (560 labels), against
+  0.814 with the diversity caps, so SideKick now ships it without caps or MMR. Similarity to the
+  current video alone reaches 0.900, so v0's edge over its best single part is small
+  ([E4 part 2 and addendum](reports/E4-ranker.md)).
+
+Each technique, with its evidence and where the code is: [study log](docs/study-log.md).
+
+
+## Data labeling, and marimo on the phone
+
+Every number above rests on labels I made by hand: for each current video, would I want this
+candidate shown next? The answers are good, meh or bad (gains 2, 1 and 0 for NDCG@10). The
+labeling app is a marimo notebook ([`marimo/05_labeling.py`](marimo/05_labeling.py),
+`just label-app`). It finishes one current video's whole candidate pool before moving on,
+because a new ranker can move any candidate into its top 10. It shuffles each pool and hides
+scores and ranks, so I can't tell what SideKick showed.
+
+`just label-app-lan` serves the same app, password-protected, to other devices on the home
+network. With one tap per answer, I labeled from an iPhone, all into the one database on the PC
+([WSL2 guide §8](docs/setup-windows-wsl2.md#8-label-from-another-device-on-your-network-the-chromebook)).
+Fifty early labels answered again, blind, 39 days later agreed 68 % of the time (Cohen's κ 0.46),
+with no sign of drift ([E5](reports/E5-drift.md)).
+
+Why the labeling matters, how the app was designed and built, and a 150-line version to start
+from: [labeling app guide](docs/labeling-app-guide.md).
+
 
 ## Scraping disclaimer
 
-SideKick fetches public YouTube pages for personal, low-volume use (polite delays, a per-run
-page cap, no bulk crawling). It uses no API key. Scraping YouTube may violate its Terms of
+SideKick fetches public YouTube pages, signed out, for personal, low-volume use: a 1-2 s
+random delay between requests, a cap of 60 pages per compute, and no bulk crawling. It uses no
+API key. The extension also reads the up-next list from your own open, signed-in YouTube tab;
+that list goes only to the SideKick backend you run. Scraping YouTube may violate its Terms of
 Service, which is a gray area; use it at your own risk.
+
+SideKick also calls [SponsorBlock](https://sponsor.ajay.app/)'s public API (no account) for
+community-marked sponsor segments. It asks by a 4-character hash prefix of the video id, so
+SponsorBlock never learns which exact video was looked up.
 
 ## Privacy
 
-Your profile, database and raw logs live in a private folder (`~/.sidekick/`, override with
-`SIDEKICK_HOME`) and are never part of this repo. `data/sample/` holds synthetic data only.
+Your profile, database, raw logs and downloaded models live in a private folder
+(`~/.sidekick/`, override with `SIDEKICK_HOME`) and are never part of this repo.
+`data/sample/` holds synthetic data only.
 
 ## License
 

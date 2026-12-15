@@ -67,6 +67,7 @@ evidence from real pages comes from the owner's runs.
 | #54 | M8a | Rendered slates and attributed feedback: panel events (`slate_rendered`, click, 👎) with exposure ids, rank and idempotency keys; `POST /events`; schema v7 `events`; offline queue in the extension; `just telemetry-sample`; event contract |
 | #55 | M8 | Repo layout: marimo notebooks move to `marimo/`; `notebooks/` is now for Colab, with the walkthrough skeleton (setup cell + outline) |
 | #56 | M8 | The project walkthrough notebook (Colab): the whole project for a reader outside it, with the real pipeline run on an invented YouTube and the recorded results |
+| #57 | M8 | README rewritten as a project overview: problem statement, quick start, data pipeline (Mermaid), ML models and results, labeling and marimo on the phone, disclaimer (adds SponsorBlock and the signed-in tab list), privacy, license; labeling essay opens the labeling app guide |
 
 ---
 
@@ -994,3 +995,23 @@ evidence from real pages comes from the owner's runs.
   used its fallback), outputs saved, ruff-clean; 307 tests (the notebook test now compiles
   every cell and checks for error outputs). The owner runs it once in Colab and commits that
   executed copy.
+
+## Session 14 — 2026-12-14: the README as a project overview
+
+- **Decision (owner):** the README keeps the intro and has seven parts: problem statement,
+  quick start, data pipeline, ML models, data labeling and marimo on the phone, then the
+  scraping disclaimer, privacy and license. Status, roadmap, the command list, the API and
+  extension notes, and the "How this is built" note leave the README; this dev log, the study
+  log and the setup guides still hold them.
+- **Decision (owner):** the owner's essay on data labeling goes, corrected, at the top of
+  `docs/labeling-app-guide.md`; the README gets a short section with the real numbers.
+  Corrections: "gruesome" → "grueling"; the phone needed a one-time LAN setup, so "no separate
+  deployment step" became "no separate frontend to build"; "anywhere" → "anywhere on your home
+  network"; British "labelling" → "labeling" to match the repo.
+- **Fact check of the disclaimer and privacy text** against the code: 1-2 s jittered delay and
+  60-page cap per compute (`scrape/fetcher.py`), no API key, `~/.sidekick` with `SIDEKICK_HOME`
+  (`config.py`), synthetic `data/sample/`, MIT. Added (owner): the SponsorBlock call by hash
+  prefix (`scrape/sponsorblock.py`) and the signed-in up-next list read from the open tab;
+  models are listed among the private files.
+- **PR #57:** `README.md`, `docs/labeling-app-guide.md`, this entry. Every number in the README
+  is quoted from E1, E3, E4 and E5.
