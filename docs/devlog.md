@@ -68,6 +68,7 @@ evidence from real pages comes from the owner's runs.
 | #55 | M8 | Repo layout: marimo notebooks move to `marimo/`; `notebooks/` is now for Colab, with the walkthrough skeleton (setup cell + outline) |
 | #56 | M8 | The project walkthrough notebook (Colab): the whole project for a reader outside it, with the real pipeline run on an invented YouTube and the recorded results |
 | #57 | M8 | README rewritten as a project overview: problem statement, quick start, data pipeline (Mermaid), ML models and results, labeling and marimo on the phone, disclaimer (adds SponsorBlock and the signed-in tab list), privacy, license; labeling essay opens the labeling app guide |
+| #58 | M8 | README intro: how the project is built (AI coding agent, who did what) with links to the dev log and the study log |
 
 ---
 
@@ -1015,3 +1016,5 @@ evidence from real pages comes from the owner's runs.
   models are listed among the private files.
 - **PR #57:** `README.md`, `docs/labeling-app-guide.md`, this entry. Every number in the README
   is quoted from E1, E3, E4 and E5.
+- **PR #58 (owner's request):** the intro says the project was built with an AI coding agent,
+  what the owner did and what the agent did, and links the dev log and the study log.
