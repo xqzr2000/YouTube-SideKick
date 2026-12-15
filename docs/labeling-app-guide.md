@@ -1,5 +1,49 @@
 # How to build a labeling app (a data-science study note)
 
+## Introduction: data labeling, the unglamorous engine of data science
+
+You have probably heard of Scale AI, or of the tireless plumbing work that data labeling
+represents behind all the glamour of modern AI. Every impressive model rests on a foundation
+of annotated examples, and producing those examples is slow, repetitive, and stubbornly
+resistant to automation. In this project, we want to show you exactly what that work looked
+like for us, and how marimo helped us turn it into something far more comfortable than it has
+any right to be.
+
+### The work nobody sees
+
+Data labeling sits at the unglamorous center of the data science workflow. Before a model can
+learn anything, someone has to decide what the data *means*: which rows are positive, which
+categories apply, which edge cases deserve a second look. It is the kind of work that rarely
+appears in a demo, yet consumes a disproportionate share of a project's time and attention. It
+is grueling rather than hard: not intellectually demanding, but relentless.
+
+### What we actually had to do
+
+When developing this project, we had to build the labeling process ourselves. That meant
+designing the annotation scheme (good, meh or bad: would I want this video shown next while
+watching that one?), working through the dataset one candidate pool at a time, and, crucially,
+building the tooling that would let us do the work without fighting our own environment. The
+result is a web app for labeling, written in Python in the same repository as the analysis,
+with no separate frontend to build.
+
+### How marimo made it comfortable
+
+marimo is what made this practical. Because a marimo notebook *is* a Python program with a
+reactive, interactive UI, we could build the labeling app in the same place we were doing the
+analysis. No rewriting logic into a separate frontend, no stale state, little glue code.
+
+Because the app runs in the browser, we could also label from a phone. One command
+(`just label-app-lan`) serves it, password-protected, to devices on the home network. Getting
+there took a one-time setup on the PC (WSL2 mirrored networking and a firewall rule) and a
+phone layout with one tap per answer. After that, we labeled from an iPhone, comfortably, from
+a couch, without being chained to a desk.
+
+That is the point we want to make in this introduction: the tedious work of data labeling does
+not have to be tedious to *perform*. With the right tooling, it becomes something you can pick
+up in any spare moment, anywhere on your home network, and simply get done.
+
+---
+
 Labels are the most expensive data in most projects, and the tool you collect them with shapes
 what they mean. This note walks through how SideKick's labeling app (`marimo/05_labeling.py`,
 `just label-app`) was designed and built, so you can build one for any project.
