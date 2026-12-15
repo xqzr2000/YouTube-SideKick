@@ -715,13 +715,38 @@ of every session.
 
 ---
 
+## 15a. Every model from scratch: the models notebook (M8)
+
+[`notebooks/YouTube_SideKick_Models_Explained.ipynb`](../notebooks/YouTube_SideKick_Models_Explained.ipynb)
+takes each model this log describes, builds a small version from scratch, checks it against the
+library SideKick runs, and runs it on a frozen export of the real data
+([`data/lessons/`](../data/lessons/)). It is the hands-on companion to the sections below;
+redoing its from-scratch cells without looking is the interview practice.
+
+| Lesson | Technique | Sections here |
+|---|---|---|
+| A1 | fastText language ID (char n-grams + softmax) | 2, 7 |
+| A2–A3 | hand-weighted text signals; precision-first thresholds with floors | 7, 8 |
+| B1–B2 | TF-IDF, LSA (truncated SVD) | 5 |
+| B3–B4 | e5, contrastive learning (a toy that overfits), centering, the interest gate | 5, 6, 7 |
+| C1–C3 | perceptron and spaCy NER/POS, IDF key phrases, Rocchio | 9, 10 |
+| D1–D4 | v0, MMR, logistic regression, RankNet and LambdaRank, LightGBM | 8, 10, 12, 13 |
+| E1–E4 | NDCG, (paired) bootstrap, prediction interval, Cohen's κ | 6, 11, 12, 14.9 |
+
+Three things the export showed that the earlier sections didn't: on 20 pools, a linear
+LambdaRank leads v0 by +0.014 NDCG@10 with an interval of [−0.011, +0.044], the strongest
+learned ranker so far but still inside the noise (§14.12: name it, don't act on it); the
+clickbait score has almost no general signal (AUC 0.55), only its news-context use; and an
+interest-gate score must be read with the profile version it was computed under.
+
 ## 16. Coming next (M7–M8)
 
 Planned techniques, to be written up here as they're used:
 
 - **Online check of the M6 change** (no performer cap): label a few new pools and compare
   NDCG and the bad share with the offline estimate; watch 👎 notes for "too repetitive".
-- **Retrying learned rankers** once about 30 current videos are labeled.
+- **Retrying learned rankers** once about 30 current videos are labeled; linear LambdaRank
+  first (§15a), shipped only if its interval's lower end clears zero.
 - **Position bias** in clicks, and why clicks stay an online check (M6).
 - **Taste drift, part 2:** the half-life rule (§14.10) once there are ≥ 40 👎 over ≥ 28
   days (E5, M7). Part 1, the relabel, is in §14.11.

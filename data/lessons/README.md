@@ -1,7 +1,7 @@
 # Lesson data (real, frozen)
 
 The data behind the models notebook
-([`notebooks/YouTube_SideKick_Models_Explained.ipynb`](../../notebooks/), coming next). Each
+([`notebooks/YouTube_SideKick_Models_Explained.ipynb`](../../notebooks/YouTube_SideKick_Models_Explained.ipynb)). Each
 lesson there teaches one model from scratch, then runs it on what SideKick actually saw and
 decided during development. That needs real data, so this folder is the one place in the repo
 that holds any. Everything else (`data/sample/`, the tests, the walkthrough's demo) is
@@ -14,7 +14,9 @@ just export-lessons --dry-run   # privacy check + summary, writes nothing
 just export-lessons             # writes data/lessons/sidekick_real.json.gz
 ```
 
-It is a one-off snapshot. It does not update as SideKick runs.
+It is a one-off snapshot (format 2, exported 2026-12-15). It does not update as SideKick runs.
+Video ages are computed on the export date, so a later export differs in those values even
+with no new data.
 
 ## What's in it
 
@@ -23,7 +25,7 @@ It is a one-off snapshot. It does not update as SideKick runs.
 | `videos` | Public YouTube metadata: title, channel, length, date, category, views, detected language, sponsor share, and `text` (the string SideKick embeds) | every lesson |
 | `pools` | The newest ranked compute per current video: each candidate's 31 logged features, v0 score, shown rank, diversity group, hand label, source lists | ranking, evaluation |
 | `filters` | Stage A / B / C decisions of those computes: kept, reason **kinds**, numeric features | filters, representations |
-| `labels` | Candidate labels (good / meh / bad) and seed labels (yes / partly / no, with the gate score) | thresholds, interest gate |
+| `labels` | Candidate labels (good / meh / bad) and seed labels (yes / partly / no), each seed label with the gate score of its own time and that compute's profile **version number** | thresholds, interest gate |
 | `queries` | Search queries built from video titles | topic anchor, Rocchio |
 | `timing` | Pages fetched and seconds per finished compute | prediction interval (E3) |
 | `relabels` | First label vs blind relabel | Cohen's κ (E5) |
