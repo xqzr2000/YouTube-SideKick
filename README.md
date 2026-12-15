@@ -142,21 +142,93 @@ Each technique, with its evidence and where the code is: [study log](docs/study-
 
 ## Data labeling, and marimo on the phone
 
-Every number above rests on labels I made by hand: for each current video, would I want this
-candidate shown next? The answers are good, meh or bad (gains 2, 1 and 0 for NDCG@10). The
-labeling app is a marimo notebook ([`marimo/05_labeling.py`](marimo/05_labeling.py),
-`just label-app`). It finishes one current video's whole candidate pool before moving on,
-because a new ranker can move any candidate into its top 10. It shuffles each pool and hides
-scores and ranks, so I can't tell what SideKick showed.
+This is the part of data science that rarely makes it into a demo, and every model depends on
+it. Each result above is measured against answers I gave by hand, and a learned ranker can only
+be as good as the labels it trains on. So I treated labeling as real work: its own tool, design
+decisions tied to the metric, and checks on the labels themselves.
 
-`just label-app-lan` serves the same app, password-protected, to other devices on the home
-network. With one tap per answer, I labeled from an iPhone, all into the one database on the PC
+**The labels.** 846 answers between 2026-11-04 and 2026-11-27, over the candidate pools of 22
+current videos. Each one answers a single question: *while watching this video, would I want
+that one shown next?* The answers are good, meh or bad (389 / 203 / 254), which count 2, 1 and 0
+in NDCG@10.
+
+**The app** is a marimo notebook ([`marimo/05_labeling.py`](marimo/05_labeling.py),
+`just label-app`). Its design follows from how the labels are used:
+
+- It finishes one current video's **whole candidate pool** before moving on, because a new
+  ranker can move any candidate into its top 10, and an unlabeled video there is a hole in the
+  metric.
+- It works **blind**: each pool is shuffled once, and scores and ranks are hidden, so I can't
+  tell what SideKick showed.
+- It **checks itself**: a relabel queue asked 50 early questions again, blind, 39 days later.
+  They agreed 68 % of the time (Cohen's κ 0.46), with no sign of drift; "meh" was the noisy
+  answer ([E5](reports/E5-drift.md)).
+
+**On the phone.** `just label-app-lan` serves the same app, password-protected, to devices on
+the home network, and every answer goes into the one database on the PC
 ([WSL2 guide §8](docs/setup-windows-wsl2.md#8-label-from-another-device-on-your-network-the-chromebook)).
-Fifty early labels answered again, blind, 39 days later agreed 68 % of the time (Cohen's κ 0.46),
-with no sign of drift ([E5](reports/E5-drift.md)).
+With one tap per answer, labeling stopped being a desk job: a few minutes on the couch, in bed
+or between other things. A typical session lasted about 4 minutes (28 answers), at a median of
+5 seconds per answer. 644 of the 846 labels came through the app.
 
-Why the labeling matters, how the app was designed and built, and a 150-line version to start
-from: [labeling app guide](docs/labeling-app-guide.md).
+<p align="center">
+  <img src="docs/img/labeling-phone.png" width="280" alt="The labeling app on a phone: while watching a video, 'Would you want this shown next?', with one-tap buttons good, meh, bad and skip, and an undo button. Synthetic sample data.">
+  <br><sub>The labeling app at iPhone size, on the synthetic sample.</sub>
+</p>
+
+### Build your own labeling app with marimo
+
+Almost every data science project needs labels, and a small app of your own is often the
+fastest way to get them. A marimo notebook is a plain Python file that also runs as a web app.
+It is reactive: when a value changes, every cell that uses it runs again. A labeling app needs
+five small parts:
+
+1. **Data:** your items, in one fixed shuffled order.
+2. **Storage:** an append-only SQLite table, one row per answer.
+3. **State:** a counter (`mo.state`) that means "something changed, look again".
+4. **Queue:** a cell that reads the counter, so it re-reads the table and picks the next
+   unlabeled item.
+5. **Screen and action:** show the item with answer buttons; saving an answer bumps the
+   counter, and the next item appears.
+
+Parts 3-5, condensed from [`marimo/examples/mini_labeler.py`](marimo/examples/mini_labeler.py)
+(147 lines, no SideKick code):
+
+```python
+@app.cell
+def _(mo):
+    get_tick, set_tick = mo.state(0)  # "something changed, look again"
+    return get_tick, set_tick
+
+@app.cell
+def _(ORDER, get_tick, labeled_ids):
+    get_tick()                        # reading the tick makes this cell rerun when it changes
+    done = labeled_ids()
+    queue = [i for i in ORDER if i not in done]
+    item = queue[0] if queue else None
+    return item, queue
+
+@app.cell
+def _(form, item, save, set_tick):
+    if form is not None and form.value and form.value["label"]:
+        save(item, form.value["label"], form.value["reason"])
+        set_tick(lambda t: t + 1)     # the queue cell reruns: next item
+```
+
+Try it from a clone:
+
+```bash
+uv sync --group nb
+uv run --group nb marimo edit marimo/examples/mini_labeler.py   # open it as a notebook and change it
+uv run --group nb marimo run marimo/examples/mini_labeler.py    # use it as an app: http://localhost:2718
+```
+
+Answers go to `labels.db` in the current folder (set `MINI_LABELS_DB` to change it). To label
+from a phone, serve it with `--host 0.0.0.0 --token-password <a password>`; in WSL2, first set
+up the networking in [§8 of the WSL2 guide](docs/setup-windows-wsl2.md#8-label-from-another-device-on-your-network-the-chromebook).
+The [labeling app guide](docs/labeling-app-guide.md) goes further: designing the question,
+blind queues, [one tap per answer for phones](docs/labeling-app-guide.md#form--save-or-one-tap-per-answer),
+testing the app, checking label quality, and exercises.
 
 
 ## Scraping disclaimer

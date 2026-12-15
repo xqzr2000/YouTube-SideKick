@@ -70,6 +70,7 @@ evidence from real pages comes from the owner's runs.
 | #57 | M8 | README rewritten as a project overview: problem statement, quick start, data pipeline (Mermaid), ML models and results, labeling and marimo on the phone, disclaimer (adds SponsorBlock and the signed-in tab list), privacy, license; labeling essay opens the labeling app guide |
 | #58 | M8 | README intro: how the project is built (AI coding agent, who did what) with links to the dev log and the study log |
 | #59 | M8 | README pipeline: an animated SVG (light and dark) with the median stage counts of 37 real computes, replacing the Mermaid chart; stage-by-stage table folded under it; `scripts/pipeline_funnel.py` (the counts) and `scripts/make_pipeline_svg.py` (the drawing) |
+| #60 | M8 | README labeling section: labeling as real data science work, label counts and pace from the owner's database, the app's design (whole pools, blind, relabel check), the phone, a phone screenshot on the synthetic sample, and a short marimo tutorial built on the mini labeler |
 
 ---
 
@@ -1027,3 +1028,13 @@ evidence from real pages comes from the owner's runs.
   compute; **search rounds 2-3 never ran**, because round 1 always left more than 10 videos.
   So the filters remove little and the ranking does most of the choosing; the diagram shows
   that path, and rounds 2-3 moved to the table.
+- **PR #60 (owner's request: emphasize labeling and marimo on the phone as a data science
+  skill, add a tutorial):** the owner ran a read-only query over `labels` and `relabels` on
+  WSL2: 846 labels (2026-11-04 to 11-27; good 389, meh 203, bad 254) over 22 current videos,
+  644 through the app and 202 from `just label`, 50 relabels, 18 sessions (median 4 min and
+  27.5 answers), a median of 5 s per answer (middle half 3-9 s; gaps over 10 min count as
+  breaks). The device isn't recorded, so phone labels can't be counted separately. Tone: light,
+  recruiter-safe (owner's choice). The screenshot (`docs/img/labeling-phone.png`) is the real
+  app run here on the synthetic sample at iPhone 13 size, so no private titles show. The
+  tutorial's run commands were checked (`marimo run` serves the mini labeler on 2718; the
+  labeling tests pass).
