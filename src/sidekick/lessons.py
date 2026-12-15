@@ -48,7 +48,7 @@ from sidekick.profile.store import load_profile
 from sidekick.rank.dataset import FEATURES, load_pools
 from sidekick.store.db import Store
 
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2  # 2: seed labels carry the gate score of their own time
 DEFAULT_OUT = Path("data/lessons/sidekick_real.json.gz")
 
 # Reason kinds whose value is a detected language or script code, not profile text.
@@ -216,6 +216,37 @@ def _source_lists(store: Store, compute_ids: list[str]) -> dict[str, dict[str, l
     return out
 
 
+def _profile_versions(store: Store) -> dict[str, int]:
+    """``{profile hash: 1, 2, 3, ...}`` in the order the versions were first seen. Only the
+    number leaves the private folder, so a reader can tell which scores share a profile."""
+    rows = store.conn.execute("SELECT hash FROM profile_versions ORDER BY ts, hash").fetchall()
+    return {h: i for i, (h,) in enumerate(rows, 1)}
+
+
+def _gate_at(store: Store, video_id: str, ts: str) -> tuple | None:
+    """The gate score a seed label was answered against: the newest compute of that video at or
+    before the label (else the first one after). Interests change over time, so the newest
+    compute's score can belong to a later profile than the label."""
+    cols = "gate_score, mode, gate_rep, ts, profile_hash"
+    base = f"SELECT {cols} FROM computes WHERE current_video_id = ? AND gate_score IS NOT NULL"
+    row = store.conn.execute(
+        f"{base} AND ts <= ? ORDER BY ts DESC, rowid DESC LIMIT 1", (video_id, ts)
+    ).fetchone()
+    return (
+        tuple(row)
+        if row
+        else (
+            tuple(r)
+            if (
+                r := store.conn.execute(
+                    f"{base} ORDER BY ts, rowid LIMIT 1", (video_id,)
+                ).fetchone()
+            )
+            else None
+        )
+    )
+
+
 def _labels(store: Store) -> dict[str, list[dict[str, Any]]]:
     cand = [
         {"current_video": seed, "video_id": vid, "label": lab, "ts": ts}
@@ -226,16 +257,12 @@ def _labels(store: Store) -> dict[str, list[dict[str, Any]]]:
         )
     ]
     answer = {"good": "yes", "meh": "partly", "bad": "no"}
+    versions = _profile_versions(store)
     seeds = []
     for vid, lab, ts in store.conn.execute(
         "SELECT video_id, label, ts FROM labels WHERE kind = 'seed' ORDER BY ts, label_id"
     ):
-        gate = store.conn.execute(
-            """SELECT gate_score, mode, gate_rep FROM computes
-               WHERE current_video_id = ? AND gate_score IS NOT NULL
-               ORDER BY ts DESC, rowid DESC LIMIT 1""",
-            (vid,),
-        ).fetchone()
+        gate = _gate_at(store, vid, ts)
         seeds.append(
             {
                 "video_id": vid,
@@ -244,6 +271,8 @@ def _labels(store: Store) -> dict[str, list[dict[str, Any]]]:
                 "gate_score": gate[0] if gate else None,
                 "mode": gate[1] if gate else None,
                 "gate_rep": gate[2] if gate else None,
+                "gate_ts": gate[3] if gate else None,
+                "profile_version": versions.get(gate[4]) if gate else None,
             }
         )
     return {"candidate": cand, "seed": seeds}

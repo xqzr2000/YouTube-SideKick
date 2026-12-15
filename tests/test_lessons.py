@@ -165,3 +165,24 @@ def test_cli_refuses_on_a_leak_and_writes_otherwise(filled, tmp_path, monkeypatc
     )
     assert L.main(["--out", str(tmp_path / "y.json.gz")]) == 2
     assert not (tmp_path / "y.json.gz").exists()
+
+
+def test_seed_label_gets_the_gate_score_of_its_time(store):
+    from datetime import UTC, datetime, timedelta
+
+    t0 = datetime(2026, 11, 1, tzinfo=UTC)
+    p1 = parse_profile("## Interests\n- first interests zqxone\n")
+    p2 = parse_profile("## Interests\n- second interests zqxtwo\n")
+    store.save_profile_version(p1, ts=t0.isoformat())
+    store.save_profile_version(p2, ts=(t0 + timedelta(days=5)).isoformat())
+    for day, prof, score in ((0, p1, 0.10), (6, p2, 0.40)):
+        cid = store.start_compute(
+            CUR, trigger="cli", profile_hash=prof.hash, ts=t0 + timedelta(days=day)
+        )
+        store.set_gate(cid, mode="interest", score=score, interest="x", rep="e5-small-qp")
+        store.finish_compute(cid, pages_fetched=1)
+    store.add_label(CUR, "bad", kind="seed", ts=(t0 + timedelta(days=1)).isoformat())
+    store.add_label(CUR, "good", kind="seed", ts=(t0 + timedelta(days=7)).isoformat())
+    first, second = L.build(store)["labels"]["seed"]
+    assert (first["answer"], first["gate_score"], first["profile_version"]) == ("no", 0.10, 1)
+    assert (second["answer"], second["gate_score"], second["profile_version"]) == ("yes", 0.40, 2)

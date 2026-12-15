@@ -73,6 +73,7 @@ evidence from real pages comes from the owner's runs.
 | #60 | M8 | README labeling section: labeling as real data science work, label counts and pace from the owner's database, the app's design (whole pools, blind, relabel check), the phone, a phone screenshot on the synthetic sample, and a short marimo tutorial built on the mini labeler |
 | #61 | M8 | `just export-lessons`: a frozen, allowlisted export of real pools, labels and filter decisions for the models notebook (`data/lessons/`), with a privacy check that refuses to write on any private string |
 | #62 | M8 | Export privacy check: names the field of each hit; skips the feature descriptions; accepts a whole field value that is YouTube's title or channel text |
+| #63 | M8 | Export format 2: each seed label carries the gate score of its own time (and a profile version number), not the newest compute's |
 
 ---
 
@@ -1082,4 +1083,13 @@ evidence from real pages comes from the owner's runs.
   descriptions are skipped; a hit is accepted only when the whole field value appears in some
   video's title or channel (with a `channel:` / `person:` group prefix removed). The same word
   in any other field still blocks the write (tested).
+- **First real export (owner):** clean: outside the video metadata every value is a number, id,
+  label, reason kind, language code, diversity group or title query. 23 pools (20 fully
+  labeled), 2,220 filter decisions, 26 seed labels, 55 timed computes, 50 relabels. v0
+  recomputed from the logged features matches all 658 logged scores. One problem: seed labels
+  were paired with the *newest* compute's gate score, and the Interests changed over time, so
+  a label could sit next to a score from a later profile (one current video appeared as both
+  yes and no at the same score). **PR #63:** each seed label gets the gate score of the newest
+  compute at or before it (else the first after), with that compute's profile **version
+  number** (1, 2, 3, … by first appearance; no hash, no text). Format version 2.
 
