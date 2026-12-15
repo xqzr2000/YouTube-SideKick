@@ -71,6 +71,7 @@ evidence from real pages comes from the owner's runs.
 | #58 | M8 | README intro: how the project is built (AI coding agent, who did what) with links to the dev log and the study log |
 | #59 | M8 | README pipeline: an animated SVG (light and dark) with the median stage counts of 37 real computes, replacing the Mermaid chart; stage-by-stage table folded under it; `scripts/pipeline_funnel.py` (the counts) and `scripts/make_pipeline_svg.py` (the drawing) |
 | #60 | M8 | README labeling section: labeling as real data science work, label counts and pace from the owner's database, the app's design (whole pools, blind, relabel check), the phone, a phone screenshot on the synthetic sample, and a short marimo tutorial built on the mini labeler |
+| #61 | M8 | `just export-lessons`: a frozen, allowlisted export of real pools, labels and filter decisions for the models notebook (`data/lessons/`), with a privacy check that refuses to write on any private string |
 
 ---
 
@@ -1038,3 +1039,38 @@ evidence from real pages comes from the owner's runs.
   app run here on the synthetic sample at iPhone 13 size, so no private titles show. The
   tutorial's run commands were checked (`marimo run` serves the mini labeler on 2718; the
   labeling tests pass).
+
+## Session 15 — 2026-12-15: a models notebook, and the data it needs
+
+- **Decision (owner):** a second Colab notebook,
+  `notebooks/YouTube_SideKick_Models_Explained.ipynb`, separate from the walkthrough. It
+  teaches each model SideKick uses from scratch with examples, easy enough for a recruiter to
+  skim, and runs each one on real data from development to show how that data led to a
+  decision. One notebook with clickable contents; each lesson runs on its own. Scope: the
+  filters (fastText language ID, clickbait and promo signals, precision-first thresholds), text
+  representations (TF-IDF, LSA, e5, centering, the interest gate), the topic anchor (spaCy
+  entities and parts of speech, IDF key phrases, Rocchio) and ranking (v0, MMR, logistic
+  regression, LightGBM lambdarank), then a short part on the evaluation methods. Pretrained
+  models get a tiny numpy version first, then the real model on the same data.
+- **Decision (owner):** Claude writes the whole notebook and the owner checks it, as with the
+  walkthrough. The plan's draft authorship lines (README and résumé) said the owner wrote a
+  notebook with from-scratch implementations; they now say both notebooks are written by the
+  agent and reviewed by the owner, and that the owner wrote the telemetry SQL report.
+- **Decision (owner):** real data as a frozen export the owner writes on WSL2 and commits.
+  The repo stays synthetic everywhere else. Done in two PRs: the export first, then the
+  notebook on the real file.
+- **PR #61:** `sidekick.lessons` / `just export-lessons` and `data/lessons/README.md`.
+  - *Allowlist, not a scrub.* Stage features are copied only if their key is on a list;
+    reasons keep only their kind (`keyword:…` → `keyword`), except language and script codes;
+    source lists drop query text; queries keep their text only for title-based methods
+    (`interest_x` starts with an Interests line, so its text is `null`). News context strings
+    become yes/no.
+  - *Then a check.* Every line of the current profile and of every stored profile version,
+    every label and relabel reason and every 👎 note is searched for in the export, except in
+    the public video metadata and title queries (YouTube's own words can share an Interest).
+    One hit and the command writes nothing.
+  - *What does become public:* which videos were current videos and what was labeled under
+    them. The command prints that list before writing.
+  - Tests run the real pipeline with a profile full of planted markers, and check that none
+    reaches the file, that a planted leak is caught, and that the CLI refuses to write on it.
+

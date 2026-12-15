@@ -84,6 +84,12 @@ label-app:
 e6 *args:
     uv run python -m sidekick.e6 "$@"
 
+# Models notebook: export real pools, labels and filter decisions (no profile text, no notes)
+# to data/lessons/sidekick_real.json.gz, after a privacy check (`--dry-run` writes nothing)
+[positional-arguments]
+export-lessons *args:
+    uv run python -m sidekick.lessons "$@"
+
 # M8a: a synthetic telemetry database (panel events with planted problems) for SQL practice
 [positional-arguments]
 telemetry-sample *args:
