@@ -2,7 +2,7 @@
 
 A Chrome side-panel extension that cleans up YouTube's recommendations for the video you're watching.
 
-Inspired by Andrej Karpathy's [HackerTube project](https://karpathy.bearblog.dev/hacker-tube/), which replaces YouTube's recommendation feed with videos that Hacker News commenters actually recommended.
+Inspired by Andrej Karpathy's [HackerTube project](https://karpathy.bearblog.dev/hacker-tube/), which replaces YouTube's recommendation feed with videos that Hacker News commenters actually recommended. Built with an AI coding agent (Claude): I set the problem, made the product and evaluation decisions, labeled the data and ran the experiments; the agent wrote most of the code. The [dev log](docs/devlog.md) records who did what, session by session, and the [study log](docs/study-log.md) lists the data science techniques used, with the evidence for each.
 
 https://github.com/user-attachments/assets/4c383c72-8002-434b-b403-070a67a8c993
 
