@@ -1,4 +1,4 @@
-# Setup: ChromeOS + Chrome + Crostini (secondary)
+# Setup: ChromeOS + Chrome + Crostini (paused)
 
 Chrome runs on ChromeOS. The backend runs in the Crostini Linux VM. The private folder is
 `~/.sidekick/` inside Crostini. Data is not shared with the Windows machine.

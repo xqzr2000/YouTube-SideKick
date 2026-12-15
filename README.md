@@ -237,6 +237,13 @@ The [labeling app guide](docs/labeling-app-guide.md) goes further: designing the
 blind queues, [one tap per answer for phones](docs/labeling-app-guide.md#form--save-or-one-tap-per-answer),
 testing the app, checking label quality, and exercises.
 
+**The same pattern in a second domain.** My job-search project,
+[Scout](https://github.com/xqzr2000/russells-scout), labels job postings yes / maybe / no on a
+phone with the same approach: a marimo app over the project's own database
+([`notebooks/label_app.py`](https://github.com/xqzr2000/russells-scout/blob/main/notebooks/label_app.py),
+started by `ops/label-app.sh`). In both projects the code is public and the data is not: the
+postings stay on Scout's machine, and screenshots and demos use synthetic data.
+
 
 ## Scraping disclaimer
 
@@ -254,7 +261,10 @@ SponsorBlock never learns which exact video was looked up.
 
 Your profile, database, raw logs and downloaded models live in a private folder
 (`~/.sidekick/`, override with `SIDEKICK_HOME`) and are never part of this repo.
-`data/sample/` holds synthetic data only.
+`data/sample/` holds synthetic data only. The one exception is [`data/lessons/`](data/lessons/):
+a frozen, allowlisted export of real pools, labels and filter decisions for the models notebook,
+with no profile text and no notes, written only after an automatic privacy check
+(`just export-lessons`).
 
 ## License
 
