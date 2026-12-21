@@ -76,6 +76,7 @@ evidence from real pages comes from the owner's runs.
 | #63 | M8 | Export format 2: each seed label carries the gate score of its own time (and a profile version number), not the newest compute's |
 | #64 | M8 | The models notebook (Colab): every model from scratch, checked against its library, on the real lesson data (`data/lessons/sidekick_real.json.gz`, format 2); README, notebooks README, walkthrough and study log link to it |
 | #65 | Learning pass | Walkthrough: label counts from the owner's query (846), current PR and test counts, source pin moved to #64's merge, hidden In-my-words cells for the owner; README: Scout's label app as a second example, the `data/lessons/` exception stated under Privacy; ChromeOS guide titled paused |
+| #66 | Beyond YouTube | Ranking code accepts other datasets (`Schema`: features and label gains), YouTube results unchanged; walkthrough next steps, SQL notebook intro and benchmark plan matched to the new direction |
 
 ---
 
@@ -1156,3 +1157,30 @@ evidence from real pages comes from the owner's runs.
     before, it said only that `data/sample/` is synthetic.
   - *ChromeOS guide* title: "(secondary)" → "(paused)", matching its own note and the README.
 
+## Session 17 — 2026-12-21: beyond YouTube, on public data
+
+- **Decision (owner):** personal data collection has ended. The owner uses YouTube too rarely to
+  produce enough clicks to study. SideKick continues as applied data science for digital
+  products, in three stages: the YouTube recommender (done), measuring user behavior with SQL on
+  synthetic events (in progress), and testing ranking methods on public data (planned). The owner
+  committed the new README, the SQL practice notebook and the draft benchmark plan directly to
+  `main`; Codex prepared the exercises and helped with the drafts.
+- **Decisions (owner), after a status check with Claude:**
+  - "Beyond YouTube" means public datasets. The side panel doesn't move to other sites.
+  - MIND-small first, then KuaiRec.
+  - The SQL report comes first; the benchmark starts after January 11.
+- **What this pauses:** the live diversity pilot (M8b), the half-life rule of E5 and the retry of
+  learned rankers at about 30 labeled videos. All three needed new personal data.
+- **PR #66 (this one):**
+  - *Ranking code.* `rank/dataset.py` gets a `Schema` with a dataset's feature names and label
+    gains. `Pool` and `Row` carry one (YouTube by default), and the metrics, the feature screen
+    and both learned rankers read it. Before, the 32 YouTube features and "good = 2" were
+    fixed in the code, so click labels (0 or 1) would have scored a precision of 0. Mixing
+    datasets in one training set raises an error.
+  - *Check.* Every ranking number on the 23 exported pools (20 of them evaluable) was computed
+    before and after the change: leave one out, time split, caps, course cap, feature AUC,
+    random order. The two result files are identical. Six new tests train both rankers on an
+    invented news-click dataset with two features.
+  - *Docs.* The walkthrough's next steps no longer say "use the panel daily". The SQL notebook
+    links to the current brief. The benchmark plan records the scope, MIND's limits and what is
+    left to build.

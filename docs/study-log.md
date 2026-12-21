@@ -549,6 +549,15 @@ of every session.
   whose training NDCG is within 0.01 of the best. Variety stays unless loosening the caps
   clearly pays. (S10)
 
+### 13.10 A label scale belongs to the dataset, not the metric
+- **What:** NDCG works with any gains, but precision needs to know which gain counts as "good",
+  and a gain of 0 can mean "disliked" or only "not clicked". Those meanings come from the data.
+- **In SideKick:** "good" was fixed as gain 2, so clicks coded 0 or 1 would have given a
+  precision of 0 for every ranker, without any error. Each dataset now declares its features and
+  gains in a `Schema` (`rank/dataset.py`). (S17)
+- **Lesson:** before reusing evaluation code on new data, look for assumptions about the labels
+  that would fail silently, and prove the old results didn't move.
+
 ---
 
 ## 14. Behaviour analysis from logs (M7)
