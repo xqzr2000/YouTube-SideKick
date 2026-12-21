@@ -1,34 +1,31 @@
 # SQL validation report (M8a)
 
-*To be written by the repo owner. This page only says what the report covers and how to run
-it; the queries and the readout are the owner's own work.*
+**Status** · [Practice notebook available](../../notebooks/practice/SideKick_SQL_01.ipynb).
+Codex prepared the exercises and setup. The project owner will write the SQL and interpret
+the results. The report is pending.
 
-## What it answers
+## Question
 
-From the panel events ([event contract](../../docs/events.md)):
+Can the panel logs support a defensible click rate? A computed list can reach the panel
+twice or never appear. The [event definitions](../../docs/events.md) explain the distinction.
 
-1. **Counts:** computed slates, rendered slates, rendered slates with at least one click, and
-   feedback that can't be attributed to a rendered slate.
-2. **Data checks:** computes never rendered, computes rendered more than once, clicks or 👎
-   whose `exposure_id` has no `slate_rendered` event, clicks whose `rank` doesn't point at
-   their `video_id`, and feedback rows without an event.
-3. **Clicks by rank** (position bias).
-4. **The usage funnel:** panel opened → rendered → clicked → 👎.
+1. Reconcile computed lists, rendered presentations and presentations with a click.
+2. Find missing and repeated renders, unattributed feedback, unknown computes and
+   actions whose rank points at the wrong video.
+3. Define a valid click. Use one row per presentation before calculating the share
+   of presentations with a click. Report downvotes separately because either action
+   can occur first. Identify which parts of the path from opening the panel are observable.
+4. Compare clicks by rank and explain why a rendered list cannot establish which cards
+   a viewer saw.
 
-Rules: aggregate to **one row per slate** before computing a rate, and read payload fields with
-`json_extract`. Results from one user's real database are a **demonstration of the method**,
-not findings about users.
+## Data and workflow
 
-## Running it
+Use the synthetic SQLite database bundled with the notebook. It includes planted errors
+and a simulated preference for higher ranks. Compare query results with the generator's
+counts after the first attempt. This checks the analysis method. It cannot establish how
+viewers behave or which policy they prefer.
 
-The queries run on two databases, read-only:
-
-- the synthetic one: `just telemetry-sample` (prints the planted counts to check against);
-- the real one: `~/.sidekick/sidekick.db` (safe beside `just dev` when opened read-only).
-
-```bash
-sqlite3 -readonly data/sample/telemetry.db < reports/sql/<query>.sql
-sqlite3 -readonly ~/.sidekick/sidekick.db  < reports/sql/<query>.sql
-```
-
-(`sudo apt install sqlite3` if the command is missing.)
+To regenerate the sample locally, run `just telemetry-sample` and open
+`sqlite3 -readonly data/sample/telemetry.db`. Use `json_extract` for event payloads.
+An existing local database is optional for private checks. Keep private data out of Colab
+and version control. No additional panel use is required.

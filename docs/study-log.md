@@ -741,20 +741,20 @@ interest-gate score must be read with the profile version it was computed under.
 
 ## 16. Coming next (M7–M8)
 
-Planned techniques, to be written up here as they're used:
+The next steps use existing labels, synthetic events and public data. Personal
+collection through the panel has stopped.
 
-- **Online check of the M6 change** (no performer cap): label a few new pools and compare
-  NDCG and the bad share with the offline estimate; watch 👎 notes for "too repetitive".
-- **Retrying learned rankers** once about 30 current videos are labeled; linear LambdaRank
-  first (§15a), shipped only if its interval's lower end clears zero.
-- **Position bias** in clicks, and why clicks stay an online check (M6).
-- **Taste drift, part 2:** the half-life rule (§14.10) once there are ≥ 40 👎 over ≥ 28
-  days (E5, M7). Part 1, the relabel, is in §14.11.
-- **Model card:** what the ranker is for, its data, metrics and limits (M7).
-- **SQL validation report (M8a):** counts, data checks, clicks by rank and the usage
-  funnel on the events of §15, written by the owner.
-- **Experiment design (M8b):** randomizing each panel compute between two policies, a
-  pre-registered brief, a simulator to check the analysis, and the readout.
+- **SQL validation (M8a).** The [exercise notebook](../notebooks/practice/SideKick_SQL_01.ipynb)
+  is ready. The owner will write the queries and analysis using the [SQL brief](../reports/sql/README.md).
+- **Model card.** Document the ranker's intended use, data, metrics and limits.
+- **Experiment design (M8b).** A proposed diversity experiment can be designed and
+  simulated offline. A live comparison would require new usage and is paused.
+- **Public benchmark.** The [draft protocol](benchmark-plan.md) proposes comparing
+  ranking methods at different training sizes, starting with MIND-small.
+
+**Paused.** The online check for repetitive recommendations, the learned-ranker retry at
+roughly 30 labeled current videos and E5's half-life test (≥ 40 downvotes over ≥ 28 days)
+all depended on new personal data. The original decision rules remain in the reports.
 
 ---
 
@@ -774,9 +774,9 @@ Planned techniques, to be written up here as they're used:
 | Regression and prediction intervals for an engineering budget | 11 | done |
 | Offline ranking evaluation (P@10, NDCG, paired bootstrap, baselines) | 12 | done |
 | Learning to rank, grouped CV, nested tuning | 13 | done (M6c) |
-| PU data, position bias | 16 | M7 |
+| Positive and unlabeled data, position bias | 16 | Live analysis paused. Synthetic exercise available. |
 | Persistence analysis from logs (cluster bootstrap, confounders) | 14 | done (E6) |
 | Label reliability (test–retest, Cohen's κ) and time decay | 14.8–14.12 | reliability done (E5 part 1); decay waits for data |
 | Drift analysis, model cards | 14.11, 16 | drift: part 1 done; model card M7 |
 | Telemetry design (exposures, idempotency, versioned events) | 15 | done (M8a) |
-| SQL on event data, experiment design | 16 | M8 |
+| SQL on event data, experiment design | 16 | SQL exercises ready. Analysis and design pending. |

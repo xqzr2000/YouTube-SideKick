@@ -1,8 +1,15 @@
 # YouTube-SideKick
 
-A Chrome side-panel extension that cleans up YouTube's recommendations for the video you're watching.
+SideKick is a recommendation project with a working Chrome side panel. Given a video and a
+short profile, it chooses ten videos to watch next.
 
-Inspired by Andrej Karpathy's [HackerTube project](https://karpathy.bearblog.dev/hacker-tube/), which replaces YouTube's recommendation feed with videos that Hacker News commenters actually recommended. Built with an AI coding agent (Claude): I set the problem, made the product and evaluation decisions, labeled the data and ran the experiments; the agent wrote most of the code. The [dev log](docs/devlog.md) records who did what, session by session, and the [study log](docs/study-log.md) lists the data science techniques used, with the evidence for each.
+**Project status.** I have stopped collecting new personal data for this study. The panel
+remains available for local use. The [experiment reports](reports/README.md) document the
+original single-viewer study.
+Current work focuses on [SQL practice with synthetic events](notebooks/practice/SideKick_SQL_01.ipynb)
+and [planning a public ranking benchmark](docs/benchmark-plan.md).
+
+Inspired by Andrej Karpathy's [HackerTube project](https://karpathy.bearblog.dev/hacker-tube/), which replaces YouTube's recommendation feed with videos that Hacker News commenters actually recommended. I defined the problem, made the product and evaluation decisions, labeled the data and ran the experiments. Claude wrote most of the code. Codex prepared the SQL exercises and drafted the public benchmark plan. The [dev log](docs/devlog.md) records who did what, session by session, and the [study log](docs/study-log.md) lists the data science techniques used, with the evidence for each.
 
 https://github.com/user-attachments/assets/4c383c72-8002-434b-b403-070a67a8c993
 
@@ -136,11 +143,13 @@ What the evaluations found:
   ([E1](reports/E1-representations.md)).
 - **SideKick vs YouTube:** on 7 current videos, 66 % of SideKick's top 10 were labeled good,
   against 49 % of YouTube's first 10 up-next ([E4 part 1](reports/E4-ranker.md)).
-- **The simple score won.** The learned rankers didn't beat v0 on held-out current videos.
-  Plain v0 score order reached NDCG@10 0.916 on 19 fully labeled pools (560 labels), against
-  0.814 with the diversity caps, so SideKick now ships it without caps or MMR. Similarity to the
-  current video alone reaches 0.900, so v0's edge over its best single part is small
-  ([E4 part 2 and addendum](reports/E4-ranker.md)).
+- **Removing diversity caps improved the offline score.** On 19 fully labeled pools
+  (560 labels), plain v0 scored 0.916 NDCG@10 against 0.814 with the M5 caps.
+  SideKick now uses plain v0 without caps or MMR ([E4 addendum](reports/E4-ranker.md)).
+- **The learned models showed no clear improvement.** On the later 20-pool snapshot, v0
+  scored 0.905, linear LambdaRank 0.919 and LightGBM 0.906. Both paired 95% intervals
+  for improvement included zero ([models notebook](notebooks/YouTube_SideKick_Models_Explained.ipynb)).
+  The two evaluations used different sets of pools.
 
 Each technique, with its evidence and where the code is: [study log](docs/study-log.md).
 
