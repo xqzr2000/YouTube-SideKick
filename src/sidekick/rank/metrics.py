@@ -5,7 +5,8 @@
     DCG@k  = sum over the first k positions i (1-based) of gain_i / log2(i + 1)
     NDCG@k = DCG@k of the ranker's order / DCG@k of the best possible order of the same pool
 
-Gains are linear (good 2, meh 1, bad 0). NDCG is 1 for a perfect order and is computed per
+Gains are linear (good 2, meh 1, bad 0 for the YouTube labels; another dataset's ``Schema``
+sets its own). NDCG is 1 for a perfect order and is computed per
 pool, then averaged over pools. A pool with no good or meh video has no ideal order to
 compare against and is skipped.
 
@@ -26,7 +27,7 @@ from collections.abc import Callable, Iterator, Sequence
 
 import numpy as np
 
-from sidekick.rank.dataset import FEATURES, Pool, Row
+from sidekick.rank.dataset import Pool, Row, shared_schema
 
 K = 10
 Ranker = Callable[[Pool], list[Row]]  # returns the pool's rows, best first
@@ -44,9 +45,10 @@ def ndcg(ordered_gains: Sequence[float], k: int = K) -> float | None:
     return None if ideal == 0 else dcg(ordered_gains, k) / ideal
 
 
-def precision(ordered_gains: Sequence[float], k: int = K) -> float | None:
+def precision(ordered_gains: Sequence[float], k: int = K, good: int = 2) -> float | None:
+    """Share of the top k with the top gain (``good``: 2 for good/meh/bad, 1 for clicks)."""
     top = ordered_gains[:k]
-    return sum(g == 2 for g in top) / len(top) if top else None
+    return sum(g == good for g in top) / len(top) if top else None
 
 
 def bad_share(ordered_gains: Sequence[float], k: int = K) -> float | None:
@@ -118,7 +120,7 @@ def per_pool(pools: list[Pool], ranker: Ranker, k: int = K) -> list[dict]:
             {
                 "seed_id": p.seed_id,
                 "ndcg": ndcg(g, k),
-                "p": precision(g, k),
+                "p": precision(g, k, p.schema.top_gain),
                 "bad": bad_share(g, k),
             }
         )
@@ -134,7 +136,7 @@ def random_per_pool(pools: list[Pool], k: int = K, n: int = 200) -> list[dict]:
             {
                 "seed_id": p.seed_id,
                 "ndcg": float(np.mean([ndcg(g, k) for g in vals])),
-                "p": float(np.mean([precision(g, k) for g in vals])),
+                "p": float(np.mean([precision(g, k, p.schema.top_gain) for g in vals])),
                 "bad": float(np.mean([bad_share(g, k) for g in vals])),
             }
         )
@@ -166,15 +168,16 @@ def feature_auc(pools: list[Pool]) -> list[tuple[str, float, int]]:
     it's a screening tool, not an evaluation."""
     from sklearn.metrics import roc_auc_score
 
+    schema = shared_schema(pools)
     rows = [r for p in pools for r in p.labeled]
     out = []
-    for name in FEATURES:
+    for name in schema.features:
         xs, ys = [], []
         for r in rows:
             v = r.features.get(name, math.nan)
             if not math.isnan(v):
                 xs.append(v)
-                ys.append(int(r.gain == 2))
+                ys.append(int(r.gain == schema.top_gain))
         auc = roc_auc_score(ys, xs) if len(set(ys)) == 2 and len(set(xs)) > 1 else math.nan
         out.append((name, float(auc), len(xs)))
     return sorted(out, key=lambda t: -abs(t[1] - 0.5) if not math.isnan(t[1]) else 0)

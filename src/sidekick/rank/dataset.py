@@ -18,12 +18,19 @@ an "is missing" indicator and imputes).
 ``load_pools(which="newest")`` takes the newest ranked compute per current video, the same
 choice as E4 part 1, so each current video counts once. ``which="all"`` returns every ranked
 compute (more rows for training; pools of one current video overlap).
+
+**Other datasets.** ``Pool`` and ``Row`` aren't tied to YouTube: a ``Schema`` names a dataset's
+features and maps its labels to gains, and the metrics and learned rankers read both from the
+pool. ``YOUTUBE`` is the default. A public dataset builds its own pools with its own schema;
+``video_id`` then holds that dataset's item id and ``seed_id`` the unit that must not be split
+between train and test (for example the user).
 """
 
 from __future__ import annotations
 
 import json
 import math
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -81,6 +88,38 @@ FEATURES: dict[str, str] = {
 NAN = float("nan")
 
 
+@dataclass(frozen=True)
+class Schema:
+    """What one dataset's pools look like: its feature columns, in order, and its label gains.
+
+    A gain of 0 means "not relevant". It is a dislike only if the dataset says so: a news
+    article that was shown and not clicked also has gain 0.
+    """
+
+    name: str
+    features: tuple[str, ...]
+    gains: Mapping[str, int]
+
+    @property
+    def top_gain(self) -> int:
+        """The gain that counts as "good" in precision and in the pointwise model."""
+        return max(self.gains.values())
+
+
+YOUTUBE = Schema("youtube", tuple(FEATURES), GAIN)
+
+
+def shared_schema(pools: Sequence[Pool]) -> Schema:
+    """The one schema these pools have in common; mixing datasets is an error."""
+    if not pools:
+        return YOUTUBE
+    first = pools[0].schema
+    if any(p.schema != first for p in pools):
+        names = sorted({p.schema.name for p in pools})
+        raise ValueError(f"pools have different schemas: {', '.join(names)}")
+    return first
+
+
 @dataclass
 class Row:
     video_id: str
@@ -89,10 +128,11 @@ class Row:
     v0_rank: int | None  # 1-10 if shown, else None
     features: dict[str, float]
     group: str = ""  # diversity group as logged (course channel, performer, or channel)
+    schema: Schema = YOUTUBE
 
     @property
     def gain(self) -> int | None:
-        return GAIN.get(self.label) if self.label else None
+        return self.schema.gains.get(self.label) if self.label else None
 
 
 @dataclass
@@ -105,6 +145,7 @@ class Pool:
     rows: list[Row] = field(default_factory=list)
     kind: str = "other"  # lecture | other: which diversity cap applied
     rep: str = ""  # representation Stage C used (embeddings model name), for MMR replay
+    schema: Schema = YOUTUBE
 
     @property
     def labeled(self) -> list[Row]:
@@ -115,7 +156,7 @@ class Pool:
         return len(self.labeled) / len(self.rows) if self.rows else 0.0
 
     def matrix(self, rows: list[Row] | None = None) -> list[list[float]]:
-        return [[r.features.get(f, NAN) for f in FEATURES] for r in (rows or self.rows)]
+        return [[r.features.get(f, NAN) for f in self.schema.features] for r in (rows or self.rows)]
 
 
 def _num(x: Any) -> float:
