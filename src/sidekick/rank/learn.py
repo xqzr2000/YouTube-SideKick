@@ -19,6 +19,9 @@ newer test) is the second check. Rows of one current video are never split betwe
 test, because videos labeled in one context aren't independent.
 
 Anything tuned (the MMR window) is chosen inside each fold on the training pools only.
+
+The two fitters take the feature names and gains from the training pools' ``Schema``, so they
+also train on pools from another dataset. The caps and MMR variants below are about YouTube.
 """
 
 from __future__ import annotations
@@ -31,10 +34,9 @@ import numpy as np
 
 from sidekick.rank import metrics as M
 from sidekick.rank import rerank as R
-from sidekick.rank.dataset import FEATURES, Pool
+from sidekick.rank.dataset import Pool, shared_schema
 
 WINDOWS: Sequence[float | None] = (0.0, 0.02, 0.05, 0.1, None)  # None = plain MMR
-FEATURE_NAMES = list(FEATURES)
 
 
 def _xy(pools: list[Pool]) -> tuple[np.ndarray, np.ndarray, list[int]]:
@@ -66,24 +68,27 @@ def fit_logreg(train: list[Pool], C: float = 0.3) -> Model:
     from sklearn.pipeline import make_pipeline
     from sklearn.preprocessing import StandardScaler
 
+    schema = shared_schema(train)
+    names = schema.features
     X, y, _ = _xy(train)
     pipe = make_pipeline(
         SimpleImputer(strategy="median", add_indicator=True, keep_empty_features=True),
         StandardScaler(),
         LogisticRegression(C=C, max_iter=5000),
     )
-    pipe.fit(X, (y == 2).astype(int))
-    coef = pipe[-1].coef_[0][: len(FEATURE_NAMES)]  # indicator columns come after
+    pipe.fit(X, (y == schema.top_gain).astype(int))
+    coef = pipe[-1].coef_[0][: len(names)]  # indicator columns come after
     return Model(
         "logistic regression",
         lambda X: pipe.predict_proba(X)[:, 1],
-        {n: float(c) for n, c in zip(FEATURE_NAMES, coef, strict=True)},
+        {n: float(c) for n, c in zip(names, coef, strict=True)},
     )
 
 
 def fit_lgbm(train: list[Pool], seed: int = 0) -> Model:
     import lightgbm as lgb
 
+    schema = shared_schema(train)
     X, y, groups = _xy(train)
     model = lgb.LGBMRanker(
         objective="lambdarank",
@@ -91,7 +96,7 @@ def fit_lgbm(train: list[Pool], seed: int = 0) -> Model:
         learning_rate=0.05,
         num_leaves=7,
         min_child_samples=10,
-        label_gain=[0, 1, 2],
+        label_gain=list(range(schema.top_gain + 1)),  # linear, as in the metric
         random_state=seed,
         deterministic=True,
         n_jobs=1,
@@ -103,7 +108,7 @@ def fit_lgbm(train: list[Pool], seed: int = 0) -> Model:
     return Model(
         "LightGBM lambdarank",
         lambda X: model.predict(X),
-        {n: float(g) / total for n, g in zip(FEATURE_NAMES, gains, strict=True)},
+        {n: float(g) / total for n, g in zip(schema.features, gains, strict=True)},
     )
 
 
@@ -179,7 +184,7 @@ def time_split_eval(pools: list[Pool], vectors: R.Vectors | None, test_frac: flo
 def mean_importance(imps: list[dict[str, float]]) -> list[tuple[str, float, float]]:
     """(feature, mean, sd) across folds, largest absolute mean first."""
     out = []
-    for f in FEATURE_NAMES:
+    for f in imps[0] if imps else ():
         vals = [d.get(f, 0.0) for d in imps]
         out.append((f, float(np.mean(vals)), float(np.std(vals))))
     return sorted(out, key=lambda t: -abs(t[1]) if not math.isnan(t[1]) else 0)
