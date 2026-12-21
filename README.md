@@ -3,8 +3,9 @@
 **How do we know whether a recommendation helped someone?** SideKick explores that question
 through recommendation systems, product analytics and experiment design.
 
-SideKick started with a familiar problem on YouTube. After a university lecture, how could
-I find the next one in the series? Inspired by Andrej Karpathy's
+SideKick began with a familiar frustration on YouTube. After watching a university lecture, how could I find the most relevant lectures or courses to continue learning when the recommendation feed was often cluttered with popular content, political commentary, and influencer-promoted videos?
+
+Inspired by Andrej Karpathy's
 [HackerTube](https://karpathy.bearblog.dev/hacker-tube/), I started testing whether a short
 profile could improve YouTube's list of suggested videos.
 
