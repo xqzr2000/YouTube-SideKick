@@ -1,26 +1,46 @@
-# YouTube-SideKick
+# SideKick — Applied Data Science for Digital Products
 
-SideKick is a recommendation project with a working Chrome side panel. Given a video and a
-short profile, it chooses ten videos to watch next.
+**How do we know whether a recommendation helped someone?** SideKick explores that question
+through recommendation systems, product analytics and experiment design.
 
-**Project status.** I have stopped collecting new personal data for this study. The panel
-remains available for local use. The [experiment reports](reports/README.md) document the
-original single-viewer study.
-Current work focuses on [SQL practice with synthetic events](notebooks/practice/SideKick_SQL_01.ipynb)
-and [planning a public ranking benchmark](docs/benchmark-plan.md).
+SideKick started with a familiar problem on YouTube. After a university lecture, how could
+I find the next one in the series? Inspired by Andrej Karpathy's
+[HackerTube](https://karpathy.bearblog.dev/hacker-tube/), I started testing whether a short
+profile could improve YouTube's list of suggested videos.
 
-Inspired by Andrej Karpathy's [HackerTube project](https://karpathy.bearblog.dev/hacker-tube/), which replaces YouTube's recommendation feed with videos that Hacker News commenters actually recommended. I defined the problem, made the product and evaluation decisions, labeled the data and ran the experiments. Claude wrote most of the code. Codex prepared the SQL exercises and drafted the public benchmark plan. The [dev log](docs/devlog.md) records who did what, session by session, and the [study log](docs/study-log.md) lists the data science techniques used, with the evidence for each.
+The Chrome side panel gave me a working product to study. I recorded 846 judgments about
+which videos I wanted to see. In the [ranking experiments](reports/E4-ranker.md), letting
+more videos from the same course into the top ten improved the average ranking score
+across eight lecture lists. But **would a whole list from one course feel helpful or repetitive?**
+Rating each video separately couldn't tell me.
+
+I use YouTube too infrequently to collect enough clicks for a meaningful study, so I ended
+personal data collection. The next phase explores what clicks and watch time can tell us
+about preferences, and how to test whether a product change improves the experience.
+
+## Project roadmap
+
+| Stage | Question | Status and evidence |
+|---|---|---|
+| 1. Build and evaluate a recommender | Which videos would I want next? | **Completed.** [YouTube walkthrough](notebooks/YouTube_SideKick_Project_Walkthrough.ipynb) and [offline experiments](reports/README.md). |
+| 2. Measure user behavior | If the panel displays the same list twice, how many opportunities to click should we count? | **In progress.** [SQL exercises](notebooks/practice/SideKick_SQL_01.ipynb) use synthetic events. The [analysis](reports/sql/README.md) and diversity experiment design are pending. |
+| 3. Test ranking methods across products | How much training data does a learned ranker need to beat a fixed score? | **Planned.** The [benchmark proposal](docs/benchmark-plan.md) starts with news clicks in MIND-small, then short-video watch ratios in KuaiRec. |
+
+**Who did what.** I defined the problem, made the product and evaluation decisions, labeled
+the data and ran the original experiments. Claude wrote most of the code. Codex prepared the
+SQL exercises and helped draft the benchmark plan and this overview. The [dev log](docs/devlog.md)
+records the original work, and the [study log](docs/study-log.md) links techniques to evidence.
+
+## YouTube panel demo
 
 https://github.com/user-attachments/assets/4c383c72-8002-434b-b403-070a67a8c993
 
 
-## Problem statement
+### Problem statement
 
-YouTube's recommendations optimize for watch time across a very large population. A viewer who
-opens a university lecture often wants *the next lecture*, or something close to it, but the
-up-next list also carries whatever is popular right now. SideKick asks a narrower question for
-one person: **given the video I'm watching and a short profile I wrote, which ten videos should
-come next?**
+The original YouTube task is to choose ten videos given the current video and a short
+profile. The panel runs locally. You can also explore the [notebooks](notebooks/README.md)
+without installing the panel or sharing personal data.
 
 The profile is a plain Markdown file, kept private on the user's machine:
 
@@ -51,19 +71,22 @@ The constraints I chose:
   key. Every model is a small, classical one I can inspect.
 - **One compute takes at most about 90 seconds,** and runs only when the panel opens or I ask
   for a new list.
-- **Rank by my own signal, not engagement.** View counts are a deliberately weak feature.
+- **Prioritize my stated preferences.** View counts are a deliberately weak feature.
 - **Every decision is logged,** so each filter and ranking choice can be labeled and evaluated
   offline.
 
 
 ## Quick start
 
-**No install:** the [project walkthrough](notebooks/YouTube_SideKick_Project_Walkthrough.ipynb)
+The [project walkthrough](notebooks/YouTube_SideKick_Project_Walkthrough.ipynb)
 ([open in Colab](https://colab.research.google.com/github/xqzr2000/YouTube-SideKick/blob/main/notebooks/YouTube_SideKick_Project_Walkthrough.ipynb))
 runs the real pipeline in the browser on an invented set of videos.
 The [models notebook](notebooks/YouTube_SideKick_Models_Explained.ipynb)
 ([open in Colab](https://colab.research.google.com/github/xqzr2000/YouTube-SideKick/blob/main/notebooks/YouTube_SideKick_Models_Explained.ipynb))
 explains every model below from scratch and runs it on the real development data.
+
+For SQL practice, [open the click-rate exercise in Colab](https://colab.research.google.com/github/xqzr2000/YouTube-SideKick/blob/main/notebooks/practice/SideKick_SQL_01.ipynb).
+It includes a synthetic SQLite database with missing events and repeated presentations.
 
 **Locally** (Linux, or WSL2 on Windows; needs [uv](https://docs.astral.sh/uv/) and
 [just](https://just.systems/)):
