@@ -53,6 +53,17 @@ def test_lsa_degenerate_corpus_falls_back_to_tfidf():
     assert rep.encode(["lonely document"]).shape[0] == 1
 
 
+def test_lsa_text_without_shared_words_is_similar_to_nothing():
+    topics, kinds = (
+        ("bayes", "markov", "pizza", "jazz", "robot"),
+        ("intro", "proof", "history", "demo"),
+    )
+    docs = [f"{a} {b} lecture notes" for a in topics for b in kinds] + ["ベイズ統計 統計検定"]
+    z = LsaRep(dims=4).fit(docs).encode(docs)
+    assert not z[-1].any()  # rounding noise is not blown up to a unit vector
+    assert np.allclose(np.linalg.norm(z[:-1], axis=1), 1, atol=1e-5)
+
+
 def test_unfitted_reps_refuse():
     with pytest.raises(RuntimeError):
         TfidfRep().encode(["x"])
