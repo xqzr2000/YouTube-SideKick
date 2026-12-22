@@ -748,6 +748,17 @@ learned ranker so far but still inside the noise (§14.12: name it, don't act on
 clickbait score has almost no general signal (AUC 0.55), only its news-context use; and an
 interest-gate score must be read with the profile version it was computed under.
 
+**Normalizing rounding noise (S18).**
+- **What:** scaling a vector to length 1 is safe only if its length means something. Dividing a
+  vector of length 10⁻²¹ by its own length turns rounding noise into confident similarities.
+- **In SideKick:** one Japanese talk shares no words with the other 499 lesson videos, so its LSA
+  coordinates were noise. Its pool's AUC came out as 0.03, 0.28 or 1.00 depending on the setting
+  and the math library, and moved the 18-pool average by up to 5 points. The first notebook run
+  read that as "more directions bring back noise"; the owner's Colab run showed the opposite
+  trend. With such rows set to zero, LSA scores 86 % at 8, 16 and 64 directions on every run.
+- **Lesson:** rerun on a second machine before explaining a small pattern, and look at the
+  per-group scores behind an average.
+
 ## 16. Coming next (M7–M8)
 
 The next steps use existing labels, synthetic events and public data. Personal

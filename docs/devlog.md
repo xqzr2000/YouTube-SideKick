@@ -77,6 +77,7 @@ evidence from real pages comes from the owner's runs.
 | #64 | M8 | The models notebook (Colab): every model from scratch, checked against its library, on the real lesson data (`data/lessons/sidekick_real.json.gz`, format 2); README, notebooks README, walkthrough and study log link to it |
 | #65 | Learning pass | Walkthrough: label counts from the owner's query (846), current PR and test counts, source pin moved to #64's merge, hidden In-my-words cells for the owner; README: Scout's label app as a second example, the `data/lessons/` exception stated under Privacy; ChromeOS guide titled paused |
 | #66 | Beyond YouTube | Ranking code accepts other datasets (`Schema`: features and label gains), YouTube results unchanged; walkthrough next steps, SQL notebook intro and benchmark plan matched to the new direction |
+| #67 | Learning pass | Both notebooks with the owner's Colab outputs; LSA no longer normalizes rounding noise (`embed/tfidf.py` and lesson B2), and B2's conclusion corrected |
 
 ---
 
@@ -1184,3 +1185,30 @@ evidence from real pages comes from the owner's runs.
   - *Docs.* The walkthrough's next steps no longer say "use the panel daily". The SQL notebook
     links to the current brief. The benchmark plan records the scope, MIND's limits and what is
     left to build.
+
+## Session 18 — 2026-12-21 (evening): both notebooks run in Colab
+
+- **Owner:** ran the walkthrough and the models notebook from top to bottom in Colab and sent both
+  files. No errors in 59 code cells, and all three real models loaded. For the walkthrough this is
+  the first saved run with fastText, which Claude's sandbox couldn't download.
+- **Check (Claude):** the source of every cell matched `main`. Nearly every number was the same;
+  the exceptions were small shifts in e5 similarities (a different CPU), which swapped places 6
+  and 7 in the walkthrough's demo list, timings, the order of ties, and lesson B2.
+- **Finding:** B2 (LSA) said that more directions made it worse (88, 87, 83 %). Colab gave 83, 84,
+  85 %. The data is frozen and the method exact, so neither should have moved. Cause: one current
+  video, a Japanese talk, shares no words with the other 499, so its coordinates were rounding
+  noise that the code scaled up to full length.
+- **PR #67 (this one):**
+  - Both notebooks carry the Colab outputs, without Colab's extra table buttons and metadata.
+  - *Lesson B2 and B3:* rows without shared words are set to zero. LSA now scores 86 % at 8, 16
+    and 64 directions, with two different SVD routines. The conclusion (LSA doesn't beat TF-IDF's
+    89 %) stands; the explanation about noise was wrong and is replaced by what happened.
+  - The toy embedder now reaches 96 % on its training pools instead of 100 %, because that pool
+    is a coin flip; 93 % on held-out pools is unchanged.
+  - Lessons A2 and C3 break ties in a fixed order.
+  - Code cells changed: 17, 34, 38 and 57 (counting from 0). Their outputs, and cell 35's, come
+    from Claude's sandbox; all others are from Colab.
+  - *`embed/tfidf.py`:* the same fix, with a test. SideKick uses LSA only in experiments
+    (`just sim`, E1), so recommendations don't change. E1's LSA rows were not recomputed: they
+    need the private database.
+  - The walkthrough's setup text named an old commit; it now names the pinned one.
