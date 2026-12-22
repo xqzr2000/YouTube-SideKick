@@ -8,7 +8,9 @@ their vectors are not cached: a refit changes the vocabulary and the vectors wit
   L2-normalized. Exact word overlap only: "late-night" ≠ "talk show".
 - ``lsa``: ``tfidf`` → truncated SVD (up to 64 dimensions) → L2-normalized. Folds co-occurring
   words together, so it can match texts that share no exact words, but only through what our
-  own small corpus has seen.
+  own small corpus has seen. A text that shares no words with the kept directions gets a zero
+  vector (similar to nothing): its coordinates are rounding noise, and normalizing them would
+  turn that noise into confident similarities.
 """
 
 from __future__ import annotations
@@ -21,6 +23,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.preprocessing import normalize
 
 LSA_DIMS = 64
+LSA_MIN_NORM = 1e-6  # shorter than this is rounding noise, not a position
 
 
 def _vectorizer() -> TfidfVectorizer:
@@ -82,4 +85,5 @@ class LsaRep:
         if self.svd is None:
             return self.tfidf.encode(texts)
         z = self.svd.transform(self.tfidf.vec.transform(list(texts)))
+        z[np.linalg.norm(z, axis=1) < LSA_MIN_NORM] = 0.0
         return np.asarray(normalize(z), dtype=np.float32)
